@@ -17,6 +17,7 @@ const SCHEMA = {
   Avisos: ['id','fecha','hora','titulo','texto','creado'],
   Companias: ['nombre'],
   Contratistas: ['nombre'],
+  Oficios: ['nombre'],
   Roles: ['rol','ve','permisos','nombre','custom'],
   Asistencia: ['id','fecha','hora','tipo','trabajador','reporta','obs','lat','lng','correo','creado','reporte','modificado','mod_por','visto','cambios','procesado','del_pide'],
   Tickets:  ['id','trabajo_id','estado','numero_original','update1','update2','update3','estatus','work','update','expiracion','descripcion','nota','tramo','respuestas','historial','actualizado','marcas']
@@ -123,6 +124,17 @@ function ver_() {
   var n = PropertiesService.getScriptProperties().getProperty('NV') || '0', d = '';
   try { d = String(DriveApp.getFileById(libro_().getId()).getLastUpdated().getTime()); } catch (e) {}
   return n + ':' + d;
+}
+function ofis_() {                    // lista de oficios; la primera vez se llena con los de siempre y los que ya tienen los trabajadores
+  var l = leer_('Oficios').map(function (x) { return x.nombre; });
+  if (!l.length) {
+    var s = ['Supervisor', 'Operador', 'Ayudante', 'Chofer'];
+    leer_('Trabajadores').forEach(function (w) { String(w.ocupacion || '').split(',').forEach(function (o) { if (o && s.indexOf(o) < 0) s.push(o); }); });
+    hoja_('Oficios').getRange(2, 1, s.length, 1).setNumberFormat('@').setValues(s.map(function (o) { return [o]; }));
+    l = s;
+  }
+  if (!l.some(function (x) { return x.toLowerCase() === 'supervisor'; })) { guardar_('Oficios', { nombre: 'Supervisor' }); l.unshift('Supervisor'); }
+  return l;
 }
 function bump_() { try { var p = PropertiesService.getScriptProperties(); p.setProperty('NV', String(+(p.getProperty('NV') || 0) + 1)); } catch (e) {} }
 function hoy_() { return Utilities.formatDate(new Date(), TZ_, 'yyyy-MM-dd'); }
@@ -300,7 +312,7 @@ function manejar0_(q) {
     if (q.v && v1 && q.v === v1) return { ok: true, same: true, v: v1 };
     limpiaHist_();
     var wl = leer_('Trabajadores').map(function (w) { return vp ? w : { nombre: w.nombre, activo: w.activo, pago: '', hist: '', ocupacion: w.ocupacion }; });
-    return { ok: true, hoy: hoy_(), workers: wl, rows: leer_('Asistencia').filter(function (r) { return !mio || String(r.correo).toLowerCase() === String(yo.correo).toLowerCase(); }), v: v1, pagos: vp };
+    return { ok: true, hoy: hoy_(), workers: wl, oficios: ofis_(), rows: leer_('Asistencia').filter(function (r) { return !mio || String(r.correo).toLowerCase() === String(yo.correo).toLowerCase(); }), v: v1, pagos: vp };
   }
   if (q.action === 'att_add') {
     if (!puede_(yo, ['rep'], 'c')) return NO;
@@ -342,6 +354,27 @@ function manejar0_(q) {
       if (nuevos.length) shw.getRange(Math.max(shw.getLastRow(), 1) + 1, 1, nuevos.length, 2).setNumberFormat('@').setValues(nuevos);
       return { ok: true, n: nuevos.length, rep: rep };
     } finally { lw.releaseLock(); }
+  }
+  if (q.action === 'ofi_add' || q.action === 'ofi_del') {
+    if (!puede_(yo, ['asis'], 'e')) return NO;
+    var of = String(q.nombre || '').replace(/[,|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!of) return { ok: false, error: 'Escribe el oficio' };
+    var lo5 = LockService.getScriptLock(); lo5.waitLock(20000);
+    try {
+      var lst = ofis_(), ex5 = lst.filter(function (x) { return x.toLowerCase() === of.toLowerCase(); })[0];
+      if (q.action === 'ofi_add') { if (!ex5) guardar_('Oficios', { nombre: of }); }
+      else {
+        if (of.toLowerCase() === 'supervisor') return { ok: false, error: 'Supervisor no se puede quitar' };
+        if (ex5) {
+          borrar_('Oficios', ex5);
+          leer_('Trabajadores').forEach(function (w) {   // se lo quita tambien a los trabajadores que lo tenian
+            var a = String(w.ocupacion || '').split(',').filter(Boolean), b = a.filter(function (x) { return x !== ex5; });
+            if (b.length !== a.length) guardar_('Trabajadores', { nombre: w.nombre, activo: w.activo, pago: w.pago, hist: w.hist, ocupacion: b.join(',') });
+          });
+        }
+      }
+      return { ok: true, oficios: ofis_() };
+    } finally { lo5.releaseLock(); }
   }
   if (q.action === 'wk_set') {
     if (q.pago != null ? !puede_(yo, ['asis'], 'p') : !puede_(yo, ['asis'], 'e')) return NO;
