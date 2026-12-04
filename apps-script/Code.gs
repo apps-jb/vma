@@ -694,7 +694,7 @@ function manejar0_(q) {
       if (!comp) return { ok: false, error: 'Escoge la compañía' };
       if (!trab) return { ok: false, error: 'Escoge el trabajo' };
       var sup = (q.supervisores || []).map(function (x) { return limpio(x); }).filter(Boolean).slice(0, 10);
-      var gr = (q.grupos || []).slice(0, 5).map(function (g) {
+      var gr = (q.grupos || []).slice(0, 6).map(function (g) {
         var n = function (v) { return String(v == null ? '' : v).replace(',', '.').replace(/[^0-9.]/g, '').slice(0, 9); };
         return { c: limpio(g.c), w: String(g.w || '').replace(/\s+/g, ' ').trim().slice(0, 400), t: g.t === 'piedra' ? 'piedra' : 'normal', ff: n(g.ff), fp: n(g.fp), ffp: g.t === 'piedra' ? n(g.ffp) : '', fpp: g.t === 'piedra' ? n(g.fpp) : '', o: String(g.o || '').trim().slice(0, 1500), f: (g.f || []).map(function (x) { return String(x).replace(/[^A-Za-z0-9_\-.]/g, ''); }).filter(Boolean).slice(0, 4) };
       }).filter(function (g) { return g.c || g.w || g.ff || g.fp || g.ffp || g.fpp || g.o || g.f.length; });
