@@ -1,0 +1,5 @@
+APP VMA - archivos para usar como base de otro proyecto
+Instalados en Apps Script (lo que corre hoy): Codigo.gs (servidor), Index.html y Pa2..Pa6.html (la app, empaquetada).
+Carpeta "fuentes": el codigo legible. Q*.js, m/ y new8/ son los trozos de la app; build.py y pack.py los empaquetan en Pa*.html.
+OJO: hay archivos viejos (Q2.js, Q3.js, Q4.js, Q5.js, Q6.js) que ya no se usan; los vigentes son Q2n, Q4n, Q5f, Q6n, new8/Q3, m/Q7-Q10.
+Hoja de Google: ver las pestanas y encabezados al inicio de Codigo.gs (constante de esquemas).

@@ -1,0 +1,58 @@
+# Sube la carpeta apps-script/ a Apps Script y actualiza la MISMA implementacion (el link /exec no cambia).
+# Secretos necesarios (Settings > Secrets and variables > Actions): CLASPRC_JSON y SCRIPT_ID.
+name: Publicar en Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**']
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: 'publicar = subir el repo a Apps Script; traer = copiar lo que hay hoy en Apps Script al repo'
+        type: choice
+        options: [publicar, traer]
+        default: publicar
+
+concurrency: apps-script
+
+env:
+  DEPLOYMENT_ID: AKfycbwC9d4TnOvhwRa03FAzQ-QAeku0LJsW1VJA1PTP2ILdqT2yRwB3O_aCYH0RoZrbPfUr
+
+jobs:
+  apps-script:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install -g @google/clasp@3.4.1
+      - name: Credenciales
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          test -n "$CLASPRC_JSON" && test -n "$SCRIPT_ID" || { echo "Faltan los secretos CLASPRC_JSON o SCRIPT_ID"; exit 1; }
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":".","scriptExtensions":[".gs"]}' "$SCRIPT_ID" > apps-script/.clasp.json
+
+      - name: Traer de Apps Script al repo
+        if: inputs.accion == 'traer'
+        working-directory: apps-script
+        run: |
+          clasp pull
+          rm .clasp.json
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add -A . && (git diff --cached --quiet || git commit -m "Traer codigo actual de Apps Script") && git push
+
+      - name: Publicar en Apps Script
+        if: inputs.accion != 'traer'
+        working-directory: apps-script
+        run: |
+          # sin el manifiesto real, clasp borraria la configuracion de la app web: primero hay que correr "traer"
+          test -f appsscript.json || { echo "Falta apps-script/appsscript.json: corre esta accion una vez con 'traer'"; exit 1; }
+          clasp push -f
+          clasp redeploy "$DEPLOYMENT_ID" -d "GitHub ${GITHUB_SHA::7}"
