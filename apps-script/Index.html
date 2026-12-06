@@ -2,6 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tickets 811</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400..800&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
 --bg:#fbf6f1;--card:#ffffff;--ink:#2b1d12;--mut:#7d6b5b;--line:#ecdfd2;--acc:#c2570f;--acc2:#e2792a;--onacc:#fff;--ok:#1f9d55;--wait:#d99a00;--h3:#d62f27;--prob:#7c4dff;--bad:#d62f27;--bad2:#fde8e6;--sh:0 1px 2px rgba(80,40,10,.06),0 6px 18px rgba(80,40,10,.07);}
@@ -85,4 +86,38 @@ if(W&&window.top!==window){try{var H='<!DOCTYPE html>'+document.documentElement.
 var n=['Pa1','Pa2','Pa3','Pa4','Pa5','Pa6'];for(var i=0;i<n.length;i++){var d=window.__b&&window.__b[n[i]];if(!d)continue;window.__cur=n[i];try{var c=atob(d);window.__src[n[i]]=c;var s=document.createElement('script');s.text=c;document.body.appendChild(s)}catch(e){window.__errs.push('Error en '+n[i]+': '+e.message)}}
 if(W&&window.top!==window){try{window.top.postMessage({v811:'ready'},W)}catch(e){}}})();
 </script>
+<style>
+/* ---- pulido visual: va al final para ganarle a los estilos anteriores; solo apariencia ---- */
+body{font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;background:var(--bg);text-rendering:optimizeLegibility}
+h1,h2,h3,b,strong{letter-spacing:-.01em}h1{font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+p,.mut{text-wrap:pretty}
+header{background:linear-gradient(180deg,#2a1c12,#1f150d);box-shadow:0 1px 0 rgba(0,0,0,.2),0 8px 24px -12px rgba(0,0,0,.5)}
+header::after{height:1px;background:linear-gradient(90deg,transparent,var(--acc2) 20%,var(--acc) 80%,transparent);opacity:.9}
+.card{border-radius:16px;box-shadow:0 0 0 1px rgba(80,40,10,.02),0 1px 2px rgba(80,40,10,.05),0 4px 14px -6px rgba(80,40,10,.08)}
+:root[data-theme=dark] .card{box-shadow:0 0 0 1px rgba(255,255,255,.02)}
+button.p,button.big{background:var(--acc);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px -8px color-mix(in srgb,var(--acc) 80%,transparent);letter-spacing:.01em}
+button.p:hover,button.big:hover{filter:brightness(1.06)}
+input:not([type=checkbox]):not([type=radio]),select,textarea{background:color-mix(in srgb,var(--bg) 55%,var(--card))}
+input:focus,select:focus,textarea:focus{background:var(--card)}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+.chip{letter-spacing:.01em}
+.tk .num{letter-spacing:-.01em}
+.jb-b{background:color-mix(in srgb,var(--mut) 18%,transparent)}.jb-b i:first-child{border-radius:99px 0 0 99px!important}
+.jc{background:linear-gradient(160deg,#2c1d13,#47301f);border-color:rgba(246,207,166,.08);box-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 24px -14px rgba(47,32,22,.7)}
+.jc .jb-b{background:rgba(255,255,255,.1)}
+.jb-t>b{font-size:15px;font-weight:800;letter-spacing:-.02em}.jb.big .jb-t>b{font-size:17px}
+.jc-ic{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.25)}
+.sheet{background:rgba(20,12,6,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sheet>div{border-top:1px solid color-mix(in srgb,var(--acc) 50%,var(--line))}
+#toast{border:0;border-radius:999px;padding:11px 18px;font-weight:600;font-size:14px;background:rgba(32,21,13,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px -10px rgba(0,0,0,.5);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:899px){
+ nav button{gap:4px;padding:8px 0 7px}
+ nav button span{white-space:nowrap;font-size:10.5px;font-weight:600;letter-spacing:.01em}
+ nav button.on::before{display:none}
+ nav button svg{box-sizing:content-box;padding:4px 14px;border-radius:999px;transition:background .2s,transform .2s}
+ nav button.on svg{background:color-mix(in srgb,var(--acc) 16%,transparent);transform:none}
+ nav button.on span{font-weight:700}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
 </body></html>
