@@ -616,7 +616,7 @@ function manejar0_(q) {
     return { ok: true };
   }
   if (q.action === 'mk_list') {   // avisos de "Actualización de marcas": los escribe el skill de revisar marcas en la pestaña Avisos
-    if (['admin', 'master', 'supervisor', 'editor'].indexOf(rol) < 0) return { ok: true, rows: [] };
+    if (yo.ve.indexOf('alltk') < 0 && rol !== 'admin') return { ok: true, rows: [] };   // solo quien puede ver la pestaña Tickets
     var lim = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
     var av = leer_('Avisos').filter(function (r) { return String(r.fecha) >= lim; });
     av.sort(function (a, b) { return String(b.fecha + (b.hora || '')).localeCompare(String(a.fecha + (a.hora || ''))); });
