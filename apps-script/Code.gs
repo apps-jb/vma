@@ -10,7 +10,7 @@ const SHEET_ID = '';   // Déjalo vacío si abriste Apps Script desde tu hoja (E
                        // Si creaste el script en script.google.com, pega aquí el ID de la hoja (lo que hay entre /d/ y /edit en su dirección).
 const TOKEN = 'CAMBIA-ESTA-CLAVE';   // solo se usa si abres la app desde otro sitio web
 const SCHEMA = {
-  Trabajos: ['id','nombre','estado','creado','no_updates','ult_work','ult_update','ult_exp','plano_id','plano_alto','calles','categoria','ft','pdf_id','pdf_nombre','compania','anot_id','anot_por','anot_cuando','tel_miembros'],
+  Trabajos: ['id','nombre','estado','creado','no_updates','ult_work','ult_update','ult_exp','plano_id','plano_alto','calles','categoria','ft','pdf_id','pdf_nombre','compania','anot_id','anot_por','anot_cuando','tel_miembros','precio_ft'],
   Usuarios: ['correo','nombre','rol','clave','trabajos','pestanas','ve','permisos'],
   Trabajadores: ['nombre','activo','pago','hist','ocupacion'],
   Reportes: ['id','fecha','supervisores','compania','trabajo','responsable','grupos','obs_final','modificado','mod_por','creado','creado_por','visto','cambios','procesado','del_pide'],
@@ -20,6 +20,8 @@ const SCHEMA = {
   Oficios: ['nombre'],
   Roles: ['rol','ve','permisos','nombre','custom'],
   Asistencia: ['id','fecha','hora','tipo','trabajador','reporta','obs','lat','lng','correo','creado','reporte','modificado','mod_por','visto','cambios','procesado','del_pide'],
+  Driles:   ['id','fecha','drill','descripcion','monto','invoice','inv_id','comentarios','responsable','creado','creado_por'],
+  Drills:   ['id','nombre','hist'],
   Tickets:  ['id','trabajo_id','estado','numero_original','update1','update2','update3','estatus','work','update','expiracion','descripcion','nota','tramo','respuestas','historial','actualizado','marcas']
 };
 
@@ -94,7 +96,7 @@ function api(json) {                 // lo llama la app (google.script.run) y do
     try { return JSON.stringify(manejar_(q0)); } catch (err) { return JSON.stringify({ ok: false, error: String(err) }); }
   }
   // las lecturas no escriben en la hoja: sin candado, asi nunca hacen cola detras de un guardado
-  if (q0 && /^(list|att_list|rpt_list|rpt_photo|rpt_sum|roles_get|pres_list|anot_get|ntfy_info|whoami)$/.test(String(q0.action))) {
+  if (q0 && /^(list|att_list|rpt_list|rpt_photo|rpt_sum|roles_get|pres_list|anot_get|ntfy_info|whoami|drl_list)$/.test(String(q0.action))) {
     try { return JSON.stringify(manejar_(q0)); } catch (err) { return JSON.stringify({ ok: false, error: String(err) }); }
   }
   // el aviso de "quien esta conectado" se salta si el servidor esta ocupado (no es importante)
@@ -160,7 +162,7 @@ function roles_() {                  // categorías: lo guardado en la pestaña 
 function permisos_(r, u) {           // qué pestañas ve y qué puede hacer en cada una (e=editar, c=crear, b=borrar, f=cambiar fecha en rep)
   var ve = TABS_.slice(), perm = {};
   TABS_.forEach(function (t) { perm[t] = ''; });
-  if (r === 'admin') { TABS_.forEach(function (t) { perm[t] = t === 'rep' ? 'ecbf' : (t === 'asis' ? 'ecbp' : (t === 'tickets' ? 'ecba' : 'ecb')); }); return { ve: ve, perm: perm }; }
+  if (r === 'admin') { TABS_.forEach(function (t) { perm[t] = t === 'rep' ? 'ecbf' : (t === 'asis' ? 'ecbp' : (t === 'tickets' ? 'ecba' : 'ecb')); }); return { ve: ve.concat('drl'), perm: perm }; }
   var cfg = roles_()[r] || ROLDEF_.ver;
   ve = cfg.ve === '-' ? [] : String(cfg.ve || '').split(',').filter(function (x) { return TABS_.indexOf(x) >= 0; });
   if (r !== 'ver') String(cfg.permisos || '').split(';').forEach(function (p) { var kv = p.split(':'); if (TABS_.indexOf(kv[0]) >= 0) perm[kv[0]] = String(kv[1] || '').replace(/[^ecb]/g, '') + (kv[0] === 'tickets' && /a/.test(kv[1] || '') ? 'a' : '') + (kv[0] === 'rep' && /f/.test(kv[1] || '') ? 'f' : '') + (kv[0] === 'rep' && /o/.test(kv[1] || '') ? 'o' : '') + (kv[0] === 'asis' && /p/.test(kv[1] || '') ? 'p' : ''); });
@@ -263,7 +265,7 @@ function presGet_() { try { return JSON.parse(PropertiesService.getScriptPropert
 
 function manejar_(q) {
   var r = manejar0_(q);
-  if (!/^(list|att_list|whoami|plan_get|us_list|roles_get|rpt_list|rpt_photo|rpt_sum|ping|pres_list|ntfy_info|anot_get|plan_chk|plan_init|plan_up|pay_sheet)$/.test(String(q.action))) bump_();
+  if (!/^(list|att_list|whoami|plan_get|us_list|roles_get|rpt_list|rpt_photo|rpt_sum|ping|pres_list|ntfy_info|anot_get|plan_chk|plan_init|plan_up|pay_sheet|drl_list)$/.test(String(q.action))) bump_();
   return r;
 }
 function manejar0_(q) {
@@ -303,6 +305,7 @@ function manejar0_(q) {
     var v0 = ver_();
     if (q.v && v0 && q.v === v0) return { ok: true, same: true, v: v0 };
     var jobs = leer_('Trabajos'), tk = leer_('Tickets');
+    if (rol !== 'admin') jobs.forEach(function (j) { j.precio_ft = ''; });   // el precio por FT solo lo ve el admin
     return { ok: true, hoja: libro_().getName(), jobs: jobs, tickets: tk, rol: rol, v: v0 };
   }
   if (q.action === 'att_list') {
@@ -501,6 +504,7 @@ function manejar0_(q) {
       var ex0 = leer_('Trabajos').filter(function (x) { return x.id === String(q.row.id); })[0] || {};
       var mismo = String(ex0.pdf_id || '') === String(q.row.pdf_id || '');
       q.row.anot_id = mismo ? (ex0.anot_id || '') : ''; q.row.anot_por = mismo ? (ex0.anot_por || '') : ''; q.row.anot_cuando = mismo ? (ex0.anot_cuando || '') : '';
+      if (rol !== 'admin') q.row.precio_ft = ex0.precio_ft || '';   // los demas no lo ven, asi que no lo pueden borrar al guardar
     }
     guardar_(q.table, q.row);
     if (q.table === 'Trabajos') {   // la compania de un trabajo tambien queda en la lista de companias (la usan los Reportes)
@@ -728,6 +732,7 @@ function manejar0_(q) {
     }
     return { ok: true };
   }
+  if (/^drl_/.test(String(q.action))) return driles_(q, yo);
   if (q.action === 'us_list') {
     if (rol !== 'admin') return NO;
     var url = ''; try { url = ScriptApp.getService().getUrl(); } catch (x) {}
@@ -793,6 +798,78 @@ function manejar0_(q) {
     if (!resto.length) return { ok: false, error: 'Debe quedar al menos un Admin' };
     borrar_('Usuarios', c2); return { ok: true };
   }
+  return { ok: false, error: 'accion desconocida' };
+}
+
+// ---- Driles (por ahora solo el admin): gastos de cada drill y produccion $ = FT de Reportes x precio por FT del trabajo ----
+function driles_(q, yo) {
+  if (yo.rol !== 'admin') return { ok: false, error: 'Solo el administrador puede ver Driles' };
+  var t = function (x, n) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n || 80); };
+  var dinero = function (x) { var v = String(x == null ? '' : x).replace(/[^0-9.\-]/g, ''); return isFinite(parseFloat(v)) ? String(Math.round(parseFloat(v) * 100) / 100) : ''; };
+  var fechaOk = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')); };
+  var histOk = function (h) { var a = []; try { a = JSON.parse(h || '[]') || []; } catch (e) {} return JSON.stringify(a.filter(function (x) { return x && fechaOk(x.d); }).map(function (x) { return { d: x.d, r: t(x.r) }; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).slice(-60)); };
+  if (q.action === 'drl_list') {
+    var rep = leer_('Reportes').map(function (r) {
+      var gs = []; try { gs = JSON.parse(r.grupos || '[]') || []; } catch (e) {}
+      var n = function (v) { var x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : 0; };
+      return { f: r.fecha, t: String(r.trabajo || '').toUpperCase(), g: gs.map(function (g) { return [String(g.c || ''), n(g.ff) + n(g.fp) + n(g.ffp) + n(g.fpp)]; }) };
+    });
+    var pr = {}; leer_('Trabajos').forEach(function (j) { pr[String(j.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase()] = parseFloat(j.precio_ft) || 0; });
+    var dl = leer_('Trabajadores').filter(function (w) { return /(^|,)\s*dril/i.test(String(w.ocupacion || '')); }).map(function (w) { return w.nombre; });
+    return { ok: true, hoy: hoy_(), gastos: leer_('Driles'), drills: leer_('Drills'), drileros: dl, rep: rep, precio: pr };
+  }
+  var lk = LockService.getScriptLock(); lk.waitLock(20000);
+  try {
+    if (q.action === 'drl_gasto') {
+      var g = q.row || {}, ex = g.id ? leer_('Driles').filter(function (r) { return r.id === String(g.id); })[0] : null;
+      if (g.id && !ex) return { ok: false, error: 'No encontré ese gasto (quizá lo borraron)' };
+      if (!fechaOk(g.fecha)) return { ok: false, error: 'Fecha inválida' };
+      if (!leer_('Drills').some(function (d) { return d.id === String(g.drill); })) return { ok: false, error: 'Escoge el drill' };
+      if (!dinero(g.monto)) return { ok: false, error: 'Escribe el monto' };
+      var row = { id: ex ? ex.id : Utilities.getUuid().slice(0, 8), fecha: g.fecha, drill: String(g.drill), descripcion: t(g.descripcion, 1000), monto: dinero(g.monto), invoice: t(g.invoice, 60), inv_id: String(g.inv_id || '').replace(/[^A-Za-z0-9_\-]/g, ''), comentarios: t(g.comentarios, 1000), responsable: t(g.responsable), creado: ex ? ex.creado : new Date().toISOString(), creado_por: ex ? ex.creado_por : (yo.correo || '') };
+      guardar_('Driles', row); return { ok: true, row: row };
+    }
+    if (q.action === 'drl_gasto_del') { borrar_('Driles', String(q.id || '')); return { ok: true }; }
+    if (q.action === 'drl_maq') {
+      var m = q.row || {}, nm = t(m.nombre);
+      if (!nm) return { ok: false, error: 'Escribe el nombre del drill' };
+      var ds = leer_('Drills');
+      if (ds.some(function (d) { return d.id !== String(m.id || '') && d.nombre.toLowerCase() === nm.toLowerCase(); })) return { ok: false, error: 'Ya hay un drill con ese nombre' };
+      var mr = { id: m.id && ds.some(function (d) { return d.id === String(m.id); }) ? String(m.id) : Utilities.getUuid().slice(0, 8), nombre: nm, hist: histOk(m.hist) };
+      guardar_('Drills', mr); return { ok: true, row: mr };
+    }
+    if (q.action === 'drl_imp') {   // importa la hoja vieja: una pestaña por drill (la que tiene "VIN" arriba y encabezados DATE / DESCRIPTION OF PART / AMOUNT / INVOICE #)
+      var id = (String(q.url || '').match(/\/d\/([A-Za-z0-9_-]{20,})/) || [])[1] || String(q.url || '').trim();
+      var ss; try { ss = SpreadsheetApp.openById(id); } catch (e) { return { ok: false, error: 'No pude abrir esa hoja. Revisa el link y que tu cuenta de Google tenga acceso a ella.' }; }
+      var ds2 = leer_('Drills'), gs2 = leer_('Driles'), nuevos = 0, maqs = 0, ahora = new Date().toISOString();
+      var ya = {}; gs2.forEach(function (r) { ya[r.drill + '|' + r.fecha + '|' + r.invoice + '|' + r.monto] = 1; });
+      ss.getSheets().forEach(function (sh) {
+        var v = sh.getDataRange().getDisplayValues(), hr = -1, vin = '';
+        for (var i = 0; i < Math.min(v.length, 15) && hr < 0; i++) v[i].forEach(function (c) { if (/VIN/i.test(c) && !vin) vin = c.replace(/\s+/g, ' ').trim(); if (String(c).trim().toUpperCase() === 'DATE') hr = i; });
+        if (hr < 0 || !vin) return;
+        var H = v[hr].map(function (c) { return String(c).trim().toUpperCase(); }), col = function (re) { for (var k = 0; k < H.length; k++) if (re.test(H[k])) return k; return -1; };
+        var cF = col(/^DATE$/), cD = col(/DESCRIPTION/), cM = col(/AMOUNT/), cI = col(/INVOICE/), cR = col(/CREW|RESPONSABLE/), cC = [col(/COMMENT/), col(/PAYMENT/)].filter(function (k) { return k >= 0; });
+        var mo = vin.match(/D\d+\s*x\s*\d+/i), vn = vin.replace(/\s/g, '').match(/VIN#?([A-Z0-9]+)/i);
+        var nombre = mo && vn ? 'Vermeer ' + mo[0].replace(/\s/g, '') + ' ·' + vn[1].slice(-4) : vin.slice(0, 60);
+        var d = ds2.filter(function (x) { return x.nombre === nombre; })[0];
+        if (!d) { d = { id: Utilities.getUuid().slice(0, 8), nombre: nombre, hist: '[]' }; ds2.push(d); maqs++; }
+        var hist = []; try { hist = JSON.parse(d.hist || '[]'); } catch (e) {}
+        var filas = [];
+        v.slice(hr + 1).forEach(function (r) {
+          var m2 = String(r[cF] || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/), monto = dinero(r[cM]);
+          if (!m2 || !monto) return;   // filas sin fecha (como la de TOTAL) no son gastos
+          var fe = m2[3] + '-' + ('0' + m2[1]).slice(-2) + '-' + ('0' + m2[2]).slice(-2), inv = t(r[cI], 60), resp = cR >= 0 ? t(r[cR]) : '';
+          if (/\d/.test(resp) || resp.length > 40) resp = '';   // a veces en esa columna escribieron como se pago
+          if (resp && (!hist.length || hist[hist.length - 1].r !== resp) && !hist.some(function (x) { return x.d === fe && x.r === resp; })) hist.push({ d: fe, r: resp });
+          var k = d.id + '|' + fe + '|' + inv + '|' + monto; if (ya[k]) return; ya[k] = 1;
+          filas.push({ id: Utilities.getUuid().slice(0, 8), fecha: fe, drill: d.id, descripcion: t(r[cD], 1000), monto: monto, invoice: inv, inv_id: '', comentarios: cC.map(function (k2) { return t(r[k2], 500); }).filter(Boolean).join(' · '), responsable: resp, creado: ahora, creado_por: yo.correo || '' });
+        });
+        d.hist = histOk(JSON.stringify(hist)); guardar_('Drills', d);
+        if (filas.length) { guardarMuchos_('Driles', filas); nuevos += filas.length; }
+      });
+      return { ok: true, n: nuevos, maqs: maqs };
+    }
+  } finally { lk.releaseLock(); }
   return { ok: false, error: 'accion desconocida' };
 }
 
