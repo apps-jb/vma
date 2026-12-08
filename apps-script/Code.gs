@@ -112,7 +112,7 @@ function api(json) {                 // lo llama la app (google.script.run) y do
   finally { lock.releaseLock(); }
 }
 
-var TABS_ = ['tickets', 'mapa', 'alltk', 'rep', 'asis', 'repo', 'drl', 'wk'];
+var TABS_ = ['tickets', 'mapa', 'alltk', 'rep', 'asis', 'repo', 'drl', 'wk', 'ofi'];   // ofi = botón Oficina (solo Ve); sin él no entra a Driles ni Panel Admin
 var TZ_ = 'America/Bogota';
 // un trabajador sin ningun registro de asistencia no debe conservar pagos/cierres de semanas viejas (si no, salen con palomita al volver a tener registros)
 function limpiaHist_() {
@@ -162,6 +162,11 @@ function roles_() {                  // categorías: lo guardado en la pestaña 
     o.permisos = (o.permisos ? o.permisos + ';' : '') + 'wk:' + a;
     if (/[ec]/.test(a)) o.ve = (o.ve && o.ve !== '-' ? o.ve + ',' : '') + 'wk';
   });
+  Object.keys(out).forEach(function (k) {   // Oficina: si la categoría aún no lo tiene guardado, lo ve si ve Driles o Panel Admin
+    var o = out[k]; if (/(^|;)ofi:/.test(o.permisos)) return;
+    o.permisos = (o.permisos ? o.permisos + ';' : '') + 'ofi:';
+    if (/(^|,)(drl|asis)(,|$)/.test(o.ve)) o.ve = (o.ve && o.ve !== '-' ? o.ve + ',' : '') + 'ofi';
+  });
   try { cc.put('ROL', JSON.stringify(out), 60); } catch (e) {}
   return out;
 }
@@ -171,6 +176,7 @@ function permisos_(r, u) {           // qué pestañas ve y qué puede hacer en 
   if (r === 'admin') { TABS_.forEach(function (t) { perm[t] = t === 'rep' ? 'ecbf' : (t === 'asis' ? 'ecbp' : (t === 'tickets' ? 'ecbav' : 'ecb')); }); return { ve: ve, perm: perm }; }
   var cfg = roles_()[r] || ROLDEF_.ver;
   ve = cfg.ve === '-' ? [] : String(cfg.ve || '').split(',').filter(function (x) { return TABS_.indexOf(x) >= 0; });
+  if (ve.indexOf('ofi') < 0) ve = ve.filter(function (x) { return x !== 'drl' && x !== 'asis'; });   // Driles y Panel Admin están dentro de Oficina
   if (r !== 'ver') String(cfg.permisos || '').split(';').forEach(function (p) { var kv = p.split(':'); if (TABS_.indexOf(kv[0]) >= 0) perm[kv[0]] = String(kv[1] || '').replace(/[^ecb]/g, '') + (kv[0] === 'tickets' && /a/.test(kv[1] || '') ? 'a' : '') + (kv[0] === 'tickets' && /v/.test(kv[1] || '') ? 'v' : '') + (kv[0] === 'rep' && /f/.test(kv[1] || '') ? 'f' : '') + (kv[0] === 'rep' && /o/.test(kv[1] || '') ? 'o' : '') + (kv[0] === 'asis' && /p/.test(kv[1] || '') ? 'p' : ''); });
   return { ve: ve, perm: perm };
 }
@@ -189,7 +195,7 @@ function usu_() {                    // lista de usuarios con copia de 60 s (se 
 }
 function quien_(q) {                 // quién está pidiendo: por correo + clave de la pestaña Usuarios
   var us = usu_();
-  if (!us.length) return { rol: 'admin', correo: '', nombre: '', abierto: true, trabajos: [], ve: TABS_.slice(), perm: { tickets: 'ecb', mapa: 'ecb', alltk: 'ecb', rep: 'ecb', asis: 'ecb', repo: 'ecb', drl: 'ecb', wk: 'ecb' } };   // aún no hay usuarios: modo abierto
+  if (!us.length) return { rol: 'admin', correo: '', nombre: '', abierto: true, trabajos: [], ve: TABS_.slice(), perm: { tickets: 'ecb', mapa: 'ecb', alltk: 'ecb', rep: 'ecb', asis: 'ecb', repo: 'ecb', drl: 'ecb', wk: 'ecb', ofi: 'ecb' } };   // aún no hay usuarios: modo abierto
   var c = String((q.u && q.u.c) || '').trim().toLowerCase(), k = String((q.u && q.u.k) || '').trim();
   if (!c || !k) return null;
   for (var i = 0; i < us.length; i++) {
