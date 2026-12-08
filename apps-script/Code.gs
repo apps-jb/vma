@@ -829,7 +829,7 @@ function driles_(q, yo) {
     });
     var pr = {}; leer_('Trabajos').forEach(function (j) { pr[String(j.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase()] = parseFloat(j.precio_ft) || 0; });
     var dl = leer_('Trabajadores').filter(function (w) { return /(^|,)\s*dril/i.test(String(w.ocupacion || '')); }).map(function (w) { return w.nombre; });
-    return { ok: true, hoy: hoy_(), gastos: leer_('Driles'), drills: leer_('Drills'), drileros: dl, rep: rep, precio: pr };
+    return { ok: true, hoy: hoy_(), gastos: invEnlazar_(leer_('Driles')), drills: leer_('Drills'), drileros: dl, rep: rep, precio: pr };
   }
   var lk = LockService.getScriptLock(); lk.waitLock(20000);
   try {
@@ -840,7 +840,7 @@ function driles_(q, yo) {
       if (!fechaOk(g.fecha)) return { ok: false, error: 'Fecha inválida' };
       if (!leer_('Drills').some(function (d) { return d.id === String(g.drill); })) return { ok: false, error: 'Escoge el drill' };
       if (!dinero(g.monto)) return { ok: false, error: 'Escribe el monto' };
-      var row = { id: ex ? ex.id : Utilities.getUuid().slice(0, 8), fecha: g.fecha, drill: String(g.drill), descripcion: t(g.descripcion, 1000), monto: dinero(g.monto), invoice: t(g.invoice, 60), inv_id: String(g.inv_id || '').replace(/[^A-Za-z0-9_\-]/g, ''), comentarios: t(g.comentarios, 1000), responsable: t(g.responsable), creado: ex ? ex.creado : new Date().toISOString(), creado_por: ex ? ex.creado_por : (yo.correo || '') };
+      var row = { id: ex ? ex.id : Utilities.getUuid().slice(0, 8), fecha: g.fecha, drill: String(g.drill), descripcion: t(g.descripcion, 1000), monto: dinero(g.monto), invoice: t(g.invoice, 60), inv_id: String(g.inv_id || '').replace(/[^A-Za-z0-9_\-]/g, '') || invMapa_()[invClave_(g.invoice)] || '', comentarios: t(g.comentarios, 1000), responsable: t(g.responsable), creado: ex ? ex.creado : new Date().toISOString(), creado_por: ex ? ex.creado_por : (yo.correo || '') };
       guardar_('Driles', row); return { ok: true, row: row };
     }
     if (q.action === 'drl_gasto_del') { if (!puede_(yo, ['drl'], 'b')) return NOD; borrar_('Driles', String(q.id || '')); return { ok: true }; }
@@ -942,6 +942,31 @@ function guardar_(n, row) {
   sh.getRange(pos, 1, 1, cols.length).setNumberFormat('@').setValues([vals]);
 }
 
+// Carpeta de Drive "VERMEER INVOICES": los PDF se llaman "Invoice P62690 December 7 2026.PDF" o "Vermeer Invoice #144267 1.8.26.pdf"
+var INV_FOLDER_ = '1LCCBZb5iwnJTodITvAiUTbLEU0w42N-o';
+function invClave_(x) { return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function invMapa_() {
+  var c = CacheService.getScriptCache(), s = c.get('INVMAP'); if (s) return JSON.parse(s);
+  var m = {};
+  try { var it = DriveApp.getFolderById(INV_FOLDER_).getFiles();
+    while (it.hasNext()) { var f = it.next(); (f.getName().match(/[A-Z]?\d{5,}/gi) || []).forEach(function (k) { k = invClave_(k); if (!m[k]) m[k] = f.getId(); }); }
+  } catch (e) { return m; }
+  try { c.put('INVMAP', JSON.stringify(m), 600); } catch (e) {}
+  return m;
+}
+// pone el archivo de Drive a los gastos que tienen invoice # pero no archivo, y lo guarda en la hoja
+function invEnlazar_(gs) {
+  var falta = gs.filter(function (g) { return g.invoice && !g.inv_id; }); if (!falta.length) return gs;
+  var m = invMapa_(), cambia = {};
+  falta.forEach(function (g) { var id = m[invClave_(g.invoice)]; if (id) { g.inv_id = id; cambia[g.id] = id; } });
+  if (!Object.keys(cambia).length) return gs;
+  var lk = LockService.getScriptLock(); if (!lk.tryLock(5000)) return gs;
+  try { var sh = hoja_('Driles'), v = sh.getDataRange().getValues(), ci = SCHEMA.Driles.indexOf('inv_id'), col = [];
+    for (var i = 1; i < v.length; i++) col.push([cambia[String(v[i][0])] || v[i][ci]]);
+    if (col.length) sh.getRange(2, ci + 1, col.length, 1).setNumberFormat('@').setValues(col);
+  } finally { lk.releaseLock(); }
+  return gs;
+}
 function fotosPend_(ids) {
   if (!ids || !ids.length) return;
   var p = PropertiesService.getScriptProperties(), cur = p.getProperty('FOTOS_DEL') || '', arr = cur ? cur.split(',') : [];
