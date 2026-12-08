@@ -112,7 +112,7 @@ function api(json) {                 // lo llama la app (google.script.run) y do
   finally { lock.releaseLock(); }
 }
 
-var TABS_ = ['tickets', 'mapa', 'alltk', 'rep', 'asis', 'repo', 'drl'];
+var TABS_ = ['tickets', 'mapa', 'alltk', 'rep', 'asis', 'repo', 'drl', 'wk'];
 var TZ_ = 'America/Bogota';
 // un trabajador sin ningun registro de asistencia no debe conservar pagos/cierres de semanas viejas (si no, salen con palomita al volver a tener registros)
 function limpiaHist_() {
@@ -156,6 +156,12 @@ function roles_() {                  // categorías: lo guardado en la pestaña 
   var out = {};
   Object.keys(ROLDEF_).forEach(function (k) { out[k] = { ve: ROLDEF_[k].ve, permisos: ROLDEF_[k].permisos }; });
   try { leer_('Roles').forEach(function (r) { if (out[r.rol]) out[r.rol] = { ve: String(r.ve), permisos: String(r.permisos), nombre: out[r.rol].nombre }; else if (String(r.custom) === '1' && r.rol) out[r.rol] = { ve: String(r.ve), permisos: String(r.permisos), nombre: String(r.nombre || r.rol), custom: true }; }); } catch (e) {}
+  Object.keys(out).forEach(function (k) {   // Trabajadores (wk) antes dependía de Panel Admin: si la categoría aún no lo tiene guardado, toma lo de Panel Admin
+    var o = out[k]; if (/(^|;)wk:/.test(o.permisos)) return;
+    var a = ((/(^|;)asis:([a-z]*)/.exec(o.permisos) || [])[2] || '').replace(/[^ec]/g, ''); if (/e/.test(a)) a += 'b';   // antes "Quitar" iba con Editar
+    o.permisos = (o.permisos ? o.permisos + ';' : '') + 'wk:' + a;
+    if (/[ec]/.test(a)) o.ve = (o.ve && o.ve !== '-' ? o.ve + ',' : '') + 'wk';
+  });
   try { cc.put('ROL', JSON.stringify(out), 60); } catch (e) {}
   return out;
 }
@@ -183,7 +189,7 @@ function usu_() {                    // lista de usuarios con copia de 60 s (se 
 }
 function quien_(q) {                 // quién está pidiendo: por correo + clave de la pestaña Usuarios
   var us = usu_();
-  if (!us.length) return { rol: 'admin', correo: '', nombre: '', abierto: true, trabajos: [], ve: TABS_.slice(), perm: { tickets: 'ecb', mapa: 'ecb', alltk: 'ecb', rep: 'ecb', asis: 'ecb', repo: 'ecb', drl: 'ecb' } };   // aún no hay usuarios: modo abierto
+  if (!us.length) return { rol: 'admin', correo: '', nombre: '', abierto: true, trabajos: [], ve: TABS_.slice(), perm: { tickets: 'ecb', mapa: 'ecb', alltk: 'ecb', rep: 'ecb', asis: 'ecb', repo: 'ecb', drl: 'ecb', wk: 'ecb' } };   // aún no hay usuarios: modo abierto
   var c = String((q.u && q.u.c) || '').trim().toLowerCase(), k = String((q.u && q.u.k) || '').trim();
   if (!c || !k) return null;
   for (var i = 0; i < us.length; i++) {
@@ -309,7 +315,7 @@ function manejar0_(q) {
     return { ok: true, hoja: libro_().getName(), jobs: jobs, tickets: tk, rol: rol, v: v0 };
   }
   if (q.action === 'att_list') {
-    if (yo.ve.indexOf('rep') < 0 && yo.ve.indexOf('asis') < 0 && rol !== 'admin') return NO;
+    if (yo.ve.indexOf('rep') < 0 && yo.ve.indexOf('asis') < 0 && yo.ve.indexOf('wk') < 0 && rol !== 'admin') return NO;
     var vp = puede_(yo, ['asis'], 'p');   // el pago de cada trabajador solo lo ven Admin y quien tenga el permiso "Ver pagos"
     var mio = soloMio_(yo), v1 = ver_() + (vp ? 'p' : '') + (mio ? 'o' : '');
     if (q.v && v1 && q.v === v1) return { ok: true, same: true, v: v1 };
@@ -344,7 +350,7 @@ function manejar0_(q) {
     } finally { lock.releaseLock(); }
   }
   if (q.action === 'wk_add') {
-    if (!puede_(yo, ['asis'], 'c')) return NO;
+    if (!puede_(yo, ['wk'], 'c')) return NO;
     var lw = LockService.getScriptLock(); lw.waitLock(20000);
     try {
       var ex = leer_('Trabajadores'), shw = hoja_('Trabajadores'), nuevos = [], rep = 0, vistos = {};
@@ -359,7 +365,7 @@ function manejar0_(q) {
     } finally { lw.releaseLock(); }
   }
   if (q.action === 'ofi_add' || q.action === 'ofi_del') {
-    if (!puede_(yo, ['asis'], 'e')) return NO;
+    if (!puede_(yo, ['wk'], 'e')) return NO;
     var of = String(q.nombre || '').replace(/[,|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
     if (!of) return { ok: false, error: 'Escribe el oficio' };
     var lo5 = LockService.getScriptLock(); lo5.waitLock(20000);
@@ -380,7 +386,7 @@ function manejar0_(q) {
     } finally { lo5.releaseLock(); }
   }
   if (q.action === 'wk_set') {
-    if (q.pago != null ? !puede_(yo, ['asis'], 'p') : !puede_(yo, ['asis'], 'e')) return NO;
+    if (q.pago != null ? !puede_(yo, ['asis'], 'p') : !puede_(yo, ['wk'], q.activo === 'no' || q.activo === 'si' ? 'b' : 'e')) return NO;   // Quitar/Reactivar = permiso Borrar de Trabajadores
     var l4 = LockService.getScriptLock(); l4.waitLock(20000);
     try {
       var ws4 = leer_('Trabajadores'), cur = ws4.filter(function (w) { return w.nombre === q.nombre; })[0];
