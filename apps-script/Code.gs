@@ -173,11 +173,11 @@ function roles_() {                  // categorías: lo guardado en la pestaña 
 function permisos_(r, u) {           // qué pestañas ve y qué puede hacer en cada una (e=editar, c=crear, b=borrar, f=cambiar fecha en rep)
   var ve = TABS_.slice(), perm = {};
   TABS_.forEach(function (t) { perm[t] = ''; });
-  if (r === 'admin') { TABS_.forEach(function (t) { perm[t] = t === 'rep' ? 'ecbf' : (t === 'asis' ? 'ecbp' : (t === 'tickets' ? 'ecbav' : 'ecb')); }); return { ve: ve, perm: perm }; }
+  if (r === 'admin') { TABS_.forEach(function (t) { perm[t] = t === 'rep' ? 'ecbf' : (t === 'asis' ? 'ecbp' : (t === 'tickets' ? 'ecbav' : (t === 'repo' ? 'ecbi' : 'ecb'))); }); return { ve: ve, perm: perm }; }
   var cfg = roles_()[r] || ROLDEF_.ver;
   ve = cfg.ve === '-' ? [] : String(cfg.ve || '').split(',').filter(function (x) { return TABS_.indexOf(x) >= 0; });
   if (ve.indexOf('ofi') < 0) ve = ve.filter(function (x) { return x !== 'drl' && x !== 'asis'; });   // Driles y Panel Admin están dentro de Oficina
-  if (r !== 'ver') String(cfg.permisos || '').split(';').forEach(function (p) { var kv = p.split(':'); if (TABS_.indexOf(kv[0]) >= 0) perm[kv[0]] = String(kv[1] || '').replace(/[^ecb]/g, '') + (kv[0] === 'tickets' && /a/.test(kv[1] || '') ? 'a' : '') + (kv[0] === 'tickets' && /v/.test(kv[1] || '') ? 'v' : '') + (kv[0] === 'rep' && /f/.test(kv[1] || '') ? 'f' : '') + (kv[0] === 'rep' && /o/.test(kv[1] || '') ? 'o' : '') + (kv[0] === 'asis' && /p/.test(kv[1] || '') ? 'p' : ''); });
+  if (r !== 'ver') String(cfg.permisos || '').split(';').forEach(function (p) { var kv = p.split(':'); if (TABS_.indexOf(kv[0]) >= 0) perm[kv[0]] = String(kv[1] || '').replace(/[^ecb]/g, '') + (kv[0] === 'tickets' && /a/.test(kv[1] || '') ? 'a' : '') + (kv[0] === 'tickets' && /v/.test(kv[1] || '') ? 'v' : '') + (kv[0] === 'rep' && /f/.test(kv[1] || '') ? 'f' : '') + (kv[0] === 'rep' && /o/.test(kv[1] || '') ? 'o' : '') + (kv[0] === 'asis' && /p/.test(kv[1] || '') ? 'p' : '') + (kv[0] === 'repo' && /i/.test(kv[1] || '') ? 'i' : ''); });
   return { ve: ve, perm: perm };
 }
 function soloMio_(yo) { return yo.rol !== 'admin' && (yo.perm.rep || '').indexOf('o') >= 0; }   // permiso "Solo los suyos" en Asistencia
@@ -195,7 +195,7 @@ function usu_() {                    // lista de usuarios con copia de 60 s (se 
 }
 function quien_(q) {                 // quién está pidiendo: por correo + clave de la pestaña Usuarios
   var us = usu_();
-  if (!us.length) return { rol: 'admin', correo: '', nombre: '', abierto: true, trabajos: [], ve: TABS_.slice(), perm: { tickets: 'ecb', mapa: 'ecb', alltk: 'ecb', rep: 'ecb', asis: 'ecb', repo: 'ecb', drl: 'ecb', wk: 'ecb', ofi: 'ecb' } };   // aún no hay usuarios: modo abierto
+  if (!us.length) return { rol: 'admin', correo: '', nombre: '', abierto: true, trabajos: [], ve: TABS_.slice(), perm: { tickets: 'ecb', mapa: 'ecb', alltk: 'ecb', rep: 'ecb', asis: 'ecb', repo: 'ecbi', drl: 'ecb', wk: 'ecb', ofi: 'ecb' } };   // aún no hay usuarios: modo abierto
   var c = String((q.u && q.u.c) || '').trim().toLowerCase(), k = String((q.u && q.u.k) || '').trim();
   if (!c || !k) return null;
   for (var i = 0; i < us.length; i++) {
@@ -798,7 +798,7 @@ function manejar0_(q) {
     var rr = String(q.rol || '');
     if (!ROLDEF_[rr] && !(roles_()[rr] && roles_()[rr].custom)) return { ok: false, error: 'Categoría inválida' };
     var vv = String(q.ve || '').split(',').filter(function (x) { return TABS_.indexOf(x) >= 0; }).join(',') || '-';
-    var pp = TABS_.map(function (t) { var m = new RegExp(t + ':([ecbfpaov]*)').exec(String(q.permisos || '')); var l = m ? m[1].replace(/[^ecbfpaov]/g, '') : ''; if (t !== 'tickets') l = l.replace('a', '').replace('v', ''); if (t !== 'rep') l = l.replace('f', '').replace('o', ''); if (t !== 'asis') l = l.replace('p', ''); if (rr === 'ver') l = ''; return t + ':' + l; }).join(';');
+    var pp = TABS_.map(function (t) { var m = new RegExp(t + ':([ecbfpaovi]*)').exec(String(q.permisos || '')); var l = m ? m[1].replace(/[^ecbfpaovi]/g, '') : ''; if (t !== 'repo') l = l.replace('i', ''); if (t !== 'tickets') l = l.replace('a', '').replace('v', ''); if (t !== 'rep') l = l.replace('f', '').replace('o', ''); if (t !== 'asis') l = l.replace('p', ''); if (rr === 'ver') l = ''; return t + ':' + l; }).join(';');
     var rcur = roles_()[rr] || {}; guardar_('Roles', { rol: rr, ve: vv, permisos: pp, nombre: rcur.custom ? rcur.nombre : '', custom: rcur.custom ? '1' : '' });
     CacheService.getScriptCache().remove('ROL');
     return { ok: true, roles: roles_() };
