@@ -1,6 +1,6 @@
 /* Service worker de Tickets 811: guarda los archivos de esta pagina para que abra sin senal.
-   Si cambias cualquier archivo, sube de numero la version (v811-1 -> v811-3) para forzar la actualizacion. */
-var V = 'v811-7';
+   La version (V) la pone sola tools/version_sw.py segun el contenido de los archivos: no la cambies a mano. */
+var V = 'v811-bf274f17';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

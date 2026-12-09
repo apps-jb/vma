@@ -35,4 +35,7 @@ for f,a in bad: print('FALLO: %s llama a la accion "%s" que Code.gs no conoce'%(
 sys.exit(1 if bad else 0)
 PY
 
+echo "5) sw.js tiene la version al dia (si cambia index.html, manifest o iconos, la version debe cambiar)"
+python3 tools/version_sw.py --check || fallo "version de sw.js"
+
 [ $mal = 0 ] && echo "TODO BIEN" || { echo "HAY FALLOS"; exit 1; }
