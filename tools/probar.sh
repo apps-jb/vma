@@ -38,4 +38,7 @@ PY
 echo "5) sw.js tiene la version al dia (si cambia index.html, manifest o iconos, la version debe cambiar)"
 python3 tools/version_sw.py --check || fallo "version de sw.js"
 
+echo "6) El candado de guardados: las fotos no lo usan y los avisos salen despues de soltarlo"
+node tools/probar_candado.js || fallo "candado de guardados"
+
 [ $mal = 0 ] && echo "TODO BIEN" || { echo "HAY FALLOS"; exit 1; }
