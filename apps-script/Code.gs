@@ -357,6 +357,7 @@ function manejar0_(q) {
     } finally { lock.releaseLock(); }
   }
   if (q.action === 'wk_add') {
+    if (suTrab_(yo)) return NO;
     if (!puede_(yo, ['wk'], 'c')) return NO;
     var lw = LockService.getScriptLock(); lw.waitLock(20000);
     try {
@@ -393,6 +394,7 @@ function manejar0_(q) {
     } finally { lo5.releaseLock(); }
   }
   if (q.action === 'wk_set') {
+    if (suTrab_(yo)) return NO;   // un usuario unido a un trabajador no puede cambiar nombres ni datos de trabajadores
     if (q.pago != null ? !puede_(yo, ['asis'], 'p') : !puede_(yo, ['wk'], q.activo === 'no' || q.activo === 'si' ? 'b' : 'e')) return NO;   // Quitar/Reactivar = permiso Borrar de Trabajadores
     var l4 = LockService.getScriptLock(); l4.waitLock(20000);
     try {
