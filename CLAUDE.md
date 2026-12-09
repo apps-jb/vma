@@ -11,3 +11,4 @@
 ## Donde esta el codigo
 - El codigo legible de las pestanas esta en `src/Pa1.js` ... `Pa6.js`. Se edita ahi y se corre `python3 tools/empaquetar.py` para actualizar `apps-script/Pa*.html`. Nunca editar los `Pa*.html` a mano. El servidor es `apps-script/Code.gs`.
 - Antes de abrir un PR correr `bash tools/probar.sh`; el PR solo se ofrece si pasa. La carpeta `fuentes/` es vieja y no se usa.
+- Si se cambia `index.html`, `manifest.json` o un icono, correr `python3 tools/version_sw.py` para subir la version de `sw.js` (no editarla a mano). Las pruebas fallan si se olvida.
