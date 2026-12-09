@@ -317,7 +317,8 @@ function manejar0_(q) {
   if (q.action === 'list') {
     var v0 = ver_();
     if (q.v && v0 && q.v === v0) return { ok: true, same: true, v: v0 };
-    var jobs = leer_('Trabajos'), tk = leer_('Tickets');
+    var jobs = leer_('Trabajos'), tk = leer_('Tickets'), m3 = tk.filter(limpia3h_);
+    if (m3.length) guardarMuchos_('Tickets', m3);
     if (!puede_(yo, ['tickets'], 'v')) jobs.forEach(function (j) { j.precio_ft = ''; });   // el precio por FT solo lo ve Admin y quien tenga el permiso "Ver precio por FT"
     return { ok: true, hoja: libro_().getName(), jobs: jobs, tickets: tk, rol: rol, v: v0 };
   }
@@ -523,6 +524,7 @@ function manejar0_(q) {
       q.row.anot_id = mismo ? (ex0.anot_id || '') : ''; q.row.anot_por = mismo ? (ex0.anot_por || '') : ''; q.row.anot_cuando = mismo ? (ex0.anot_cuando || '') : '';
       if (!puede_(yo, ['tickets'], 'v')) q.row.precio_ft = ex0.precio_ft || '';   // quien no lo ve no lo puede borrar al guardar
     }
+    if (q.table === 'Tickets') limpia3h_(q.row);
     guardar_(q.table, q.row);
     if (q.table === 'Trabajos') {   // la compania de un trabajo tambien queda en la lista de companias (la usan los Reportes)
       var cn = String((q.row && q.row.compania) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -985,6 +987,22 @@ function fotosLimpiar_() {
   var arr = cur.split(','), t0 = Date.now(), n = 0;
   while (arr.length && n < 12 && Date.now() - t0 < 6000) { var i = arr.shift(); n++; try { DriveApp.getFileById(i).setTrashed(true); } catch (x) {} }
   if (arr.length) p.setProperty('FOTOS_DEL', arr.join(',')); else p.deleteProperty('FOTOS_DEL');
+}
+// 3 Hour se borra solo cuando el ticket pasa a Marcado despues de pedirlo.
+// Al marcar 3 Hour la app guarda en el historial "Pedí 3-hour" con "st:<estatus de ese momento>".
+// Si se marco cuando ya estaba Marcado (o es de antes de este cambio y ya estaba Marcado), se queda.
+var H3_ = 'Pedí 3-hour';
+function limpia3h_(r) {
+  var mk = String(r.marcas || '').split(',').filter(String);
+  if (mk.indexOf('3h') < 0) return false;
+  var h = []; try { h = JSON.parse(r.historial || '[]') || []; } catch (e) { return false; }
+  var l = h.filter(function (x) { return x && x.s === H3_ && /^st:/.test(String(x.n || '')); }).pop();
+  if (!l) {   // 3 Hour de antes de este cambio: se anota el estatus de hoy y se sigue la regla desde ahora
+    h.push({ t: new Date().toISOString(), s: H3_, n: 'st:' + (r.estatus || 'sin_revisar') });
+    r.historial = JSON.stringify(h.slice(-30)); return true;
+  }
+  if (r.estatus !== 'marcado' || String(l.n) === 'st:marcado') return false;
+  r.marcas = mk.filter(function (x) { return x !== '3h'; }).join(','); return true;
 }
 function guardarMuchos_(n, rows) {
   if (!rows.length) return;
