@@ -11,7 +11,7 @@ const SHEET_ID = '';   // Déjalo vacío si abriste Apps Script desde tu hoja (E
 const TOKEN = 'CAMBIA-ESTA-CLAVE';   // solo se usa si abres la app desde otro sitio web
 const SCHEMA = {
   Trabajos: ['id','nombre','estado','creado','no_updates','ult_work','ult_update','ult_exp','plano_id','plano_alto','calles','categoria','ft','pdf_id','pdf_nombre','compania','anot_id','anot_por','anot_cuando','tel_miembros','precio_ft'],
-  Usuarios: ['correo','nombre','rol','clave','trabajos','pestanas','ve','permisos'],
+  Usuarios: ['correo','nombre','rol','clave','trabajos','pestanas','ve','permisos','trabajador'],
   Trabajadores: ['nombre','activo','pago','hist','ocupacion'],
   Reportes: ['id','fecha','supervisores','compania','trabajo','responsable','grupos','obs_final','modificado','mod_por','creado','creado_por','visto','cambios','procesado','del_pide'],
   Avisos: ['id','fecha','hora','titulo','texto','creado'],
@@ -180,6 +180,7 @@ function permisos_(r, u) {           // qué pestañas ve y qué puede hacer en 
   if (r !== 'ver') String(cfg.permisos || '').split(';').forEach(function (p) { var kv = p.split(':'); if (TABS_.indexOf(kv[0]) >= 0) perm[kv[0]] = String(kv[1] || '').replace(/[^ecb]/g, '') + (kv[0] === 'tickets' && /a/.test(kv[1] || '') ? 'a' : '') + (kv[0] === 'tickets' && /v/.test(kv[1] || '') ? 'v' : '') + (kv[0] === 'rep' && /f/.test(kv[1] || '') ? 'f' : '') + (kv[0] === 'rep' && /o/.test(kv[1] || '') ? 'o' : '') + (kv[0] === 'asis' && /p/.test(kv[1] || '') ? 'p' : '') + (kv[0] === 'repo' && /i/.test(kv[1] || '') ? 'i' : ''); });
   return { ve: ve, perm: perm };
 }
+function suTrab_(yo) { return yo.rol !== 'admin' && yo.trabajador ? yo.trabajador : ''; }   // usuario unido a un trabajador: en Asistencia solo ve y registra a esa persona
 function soloMio_(yo) { return yo.rol !== 'admin' && (yo.perm.rep || '').indexOf('o') >= 0; }   // permiso "Solo los suyos" en Asistencia
 function puede_(yo, tabs, l) {       // ¿tiene la letra l en alguna de esas pestañas?
   if (yo.rol === 'admin') return true;
@@ -203,7 +204,7 @@ function quien_(q) {                 // quién está pidiendo: por correo + clav
     if (u.correo.toLowerCase() === c && u.clave !== '' && u.clave === k) {
       var r = rolOk_(u.rol) ? u.rol : 'ver';
       var pm = permisos_(r, u);
-      return { rol: r, correo: u.correo, nombre: u.nombre, abierto: false, ve: pm.ve, perm: pm.perm,
+      return { rol: r, correo: u.correo, nombre: u.nombre, abierto: false, ve: pm.ve, perm: pm.perm, trabajador: String(u.trabajador || '').trim(),
                trabajos: u.trabajos ? u.trabajos.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : [] };
     }
   }
@@ -309,7 +310,7 @@ function manejar0_(q) {
     if (!yo) return { ok: false, error: 'login' };
     var nm = {};
     if (yo.rol === 'admin' || yo.rol === 'editor') leer_('Usuarios').forEach(function (u) { if (u.correo && u.nombre) nm[String(u.correo).trim().toLowerCase()] = String(u.nombre).trim(); });
-    return { ok: true, rn: rolNombres_(), rol: yo.rol, correo: yo.correo, nombre: yo.nombre, abierto: yo.abierto, ve: yo.ve, perm: yo.perm, nm: nm };
+    return { ok: true, rn: rolNombres_(), rol: yo.rol, correo: yo.correo, nombre: yo.nombre, abierto: yo.abierto, ve: yo.ve, perm: yo.perm, nm: nm, trabajador: suTrab_(yo) };
   }
   if (!yo) return { ok: false, error: 'login' };
   var rol = yo.rol, NO = { ok: false, error: 'Tu rol (' + rol + ') no permite hacer esto' };
@@ -323,11 +324,11 @@ function manejar0_(q) {
   if (q.action === 'att_list') {
     if (yo.ve.indexOf('rep') < 0 && yo.ve.indexOf('asis') < 0 && yo.ve.indexOf('wk') < 0 && rol !== 'admin') return NO;
     var vp = puede_(yo, ['asis'], 'p');   // el pago de cada trabajador solo lo ven Admin y quien tenga el permiso "Ver pagos"
-    var mio = soloMio_(yo), v1 = ver_() + (vp ? 'p' : '') + (mio ? 'o' : '');
+    var mio = soloMio_(yo), st = suTrab_(yo), v1 = ver_() + (vp ? 'p' : '') + (mio ? 'o' : '') + (st ? 't' + st : '');
     if (q.v && v1 && q.v === v1) return { ok: true, same: true, v: v1 };
     limpiaHist_();
-    var wl = leer_('Trabajadores').map(function (w) { return vp ? w : { nombre: w.nombre, activo: w.activo, pago: '', hist: '', ocupacion: w.ocupacion }; });
-    return { ok: true, hoy: hoy_(), workers: wl, oficios: ofis_(), rows: leer_('Asistencia').filter(function (r) { return !mio || String(r.correo).toLowerCase() === String(yo.correo).toLowerCase(); }), v: v1, pagos: vp };
+    var wl = leer_('Trabajadores').filter(function (w) { return !st || w.nombre === st; }).map(function (w) { return vp ? w : { nombre: w.nombre, activo: w.activo, pago: '', hist: '', ocupacion: w.ocupacion }; });
+    return { ok: true, hoy: hoy_(), workers: wl, oficios: ofis_(), rows: leer_('Asistencia').filter(function (r) { return st ? r.trabajador === st : !mio || String(r.correo).toLowerCase() === String(yo.correo).toLowerCase(); }), v: v1, pagos: vp };
   }
   if (q.action === 'att_add') {
     if (!puede_(yo, ['rep'], 'c')) return NO;
@@ -345,7 +346,7 @@ function manejar0_(q) {
       var la = parseFloat(q.lat), lo = parseFloat(q.lng);
       if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return { ok: false, error: 'La ubicación es obligatoria. Activa la ubicación y vuelve a intentar.' };
       var rep = Utilities.getUuid().slice(0, 8), sh = hoja_('Asistencia'), ahora = new Date().toISOString(), filas = [], omit = [], n = 0;
-      (q.workers || []).forEach(function (w, i) {
+      (suTrab_(yo) ? [suTrab_(yo)] : (q.workers || [])).forEach(function (w, i) {
         w = String(w);
         if (ws.indexOf(w) < 0) return;
         if (tiene(w, tipo) || (tipo === 'salida' && !tiene(w, 'entrada'))) { omit.push(w); return; }
@@ -356,6 +357,7 @@ function manejar0_(q) {
     } finally { lock.releaseLock(); }
   }
   if (q.action === 'wk_add') {
+    if (suTrab_(yo)) return NO;
     if (!puede_(yo, ['wk'], 'c')) return NO;
     var lw = LockService.getScriptLock(); lw.waitLock(20000);
     try {
@@ -392,6 +394,7 @@ function manejar0_(q) {
     } finally { lo5.releaseLock(); }
   }
   if (q.action === 'wk_set') {
+    if (suTrab_(yo)) return NO;   // un usuario unido a un trabajador no puede cambiar nombres ni datos de trabajadores
     if (q.pago != null ? !puede_(yo, ['asis'], 'p') : !puede_(yo, ['wk'], q.activo === 'no' || q.activo === 'si' ? 'b' : 'e')) return NO;   // Quitar/Reactivar = permiso Borrar de Trabajadores
     var l4 = LockService.getScriptLock(); l4.waitLock(20000);
     try {
@@ -434,7 +437,8 @@ function manejar0_(q) {
     try {
       var todas = leer_('Asistencia'), mine = todas.filter(function (r) { return ridDe_(r) === q.reporte; });
       if (!mine.length) return { ok: false, error: 'No encontré ese reporte (quizá lo borraron). Actualiza la pantalla.' };
-      if (soloMio_(yo)) {
+      if (suTrab_(yo) && (q.workers || []).some(function (w) { return String(w) !== suTrab_(yo); })) return NO;
+      if (soloMio_(yo) || suTrab_(yo)) {
         if (mine.some(function (r) { return String(r.correo).toLowerCase() !== String(yo.correo).toLowerCase(); })) return NO;
         if (mine.some(function (r) { return r.procesado; })) return { ok: false, error: 'Este reporte ya fue procesado por la oficina; no se puede editar.' };
       }
@@ -493,7 +497,7 @@ function manejar0_(q) {
     try {
       var t3 = leer_('Asistencia'), m3 = t3.filter(function (r) { return ridDe_(r) === q.reporte; });
       if (!m3.length) return { ok: true };
-      if (soloMio_(yo) && m3.some(function (r) { return String(r.correo).toLowerCase() !== String(yo.correo).toLowerCase(); })) return NO;
+      if ((soloMio_(yo) || suTrab_(yo)) && m3.some(function (r) { return String(r.correo).toLowerCase() !== String(yo.correo).toLowerCase(); })) return NO;
       if (rol !== 'admin' && rol !== 'editor' && m3.some(function (r) { return r.procesado; })) {
         var pd = JSON.stringify({ por: yo.nombre || yo.correo || '', cuando: new Date().toISOString() });
         m3.forEach(function (r) { r.del_pide = pd; guardar_('Asistencia', r); });
@@ -748,7 +752,7 @@ function manejar0_(q) {
   if (q.action === 'us_list') {
     if (rol !== 'admin') return NO;
     var url = ''; try { url = ScriptApp.getService().getUrl(); } catch (x) {}
-    return { ok: true, rn: rolNombres_(), users: leer_('Usuarios'), abierto: yo.abierto, url: url, base: PropertiesService.getScriptProperties().getProperty('BASE') || 'https://apps-jb.github.io/vma/' };
+    return { ok: true, rn: rolNombres_(), users: leer_('Usuarios'), wks: leer_('Trabajadores').filter(function (w) { return !/^(no|n|0|false|inactivo)$/i.test(String(w.activo).trim()); }).map(function (w) { return w.nombre; }), abierto: yo.abierto, url: url, base: PropertiesService.getScriptProperties().getProperty('BASE') || 'https://apps-jb.github.io/vma/' };
   }
   if (q.action === 'base_set') {
     if (rol !== 'admin') return NO;
@@ -767,7 +771,7 @@ function manejar0_(q) {
     if (yo.abierto && u.rol !== 'admin') return { ok: false, error: 'El primer usuario debe ser Admin' };
     var otros = us.filter(function (x) { return x.rol === 'admin' && x.correo.toLowerCase() !== correo; });
     if (u.rol !== 'admin' && !yo.abierto && !otros.length) return { ok: false, error: 'Debe quedar al menos un Admin' };
-    guardar_('Usuarios', { correo: correo, nombre: String(u.nombre || '').trim(), rol: u.rol, clave: String(u.clave).trim(), trabajos: u.rol === 'cuadrilla' ? String(u.trabajos || '') : '', pestanas: '', ve: '', permisos: '' });
+    guardar_('Usuarios', { correo: correo, nombre: String(u.nombre || '').trim(), rol: u.rol, clave: String(u.clave).trim(), trabajos: u.rol === 'cuadrilla' ? String(u.trabajos || '') : '', pestanas: '', ve: '', permisos: '', trabajador: u.rol === 'admin' ? '' : String(u.trabajador || '').trim() });
     return { ok: true };
   }
   if (q.action === 'roles_get') {
