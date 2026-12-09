@@ -1047,3 +1047,35 @@ function carpeta_() {
   p.setProperty('CARPETA', f.getId());
   return f;
 }
+
+/* ============ RESPALDO AUTOMATICO DE LA HOJA ============
+   Cada dia hace una copia de la hoja en la carpeta "Respaldos VMA" de tu Drive y guarda las ultimas 14.
+   Para activarlo: en Apps Script elige la funcion "instalarRespaldo" y pulsa Ejecutar (una sola vez; acepta los permisos).
+   Para probarlo ya mismo: ejecuta "respaldoAhora". Para recuperar datos: abre la copia y copia lo que necesites.        */
+var RESPALDOS_GUARDAR_ = 14;
+
+function respaldoCarpeta_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('CARPETA_RESPALDOS');
+  if (id) { try { var f0 = DriveApp.getFolderById(id); if (!f0.isTrashed()) return f0; } catch (e) {} }
+  var f = DriveApp.createFolder('Respaldos VMA');
+  p.setProperty('CARPETA_RESPALDOS', f.getId());
+  return f;
+}
+
+function respaldoAhora() {           // lo llama el reloj diario; tambien se puede ejecutar a mano
+  var ss = libro_(), fo = respaldoCarpeta_();
+  var nombre = 'Respaldo ' + ss.getName() + ' ' + Utilities.formatDate(new Date(), TZ_, 'yyyy-MM-dd HH:mm');
+  DriveApp.getFileById(ss.getId()).makeCopy(nombre, fo);
+  var lista = [], it = fo.getFiles();
+  while (it.hasNext()) { var f = it.next(); if (f.getName().indexOf('Respaldo ') === 0) lista.push({ f: f, t: f.getDateCreated().getTime() }); }
+  lista.sort(function (a, b) { return b.t - a.t; });   // las mas nuevas primero; se borran solo las que pasan de 14
+  lista.slice(RESPALDOS_GUARDAR_).forEach(function (x) { try { x.f.setTrashed(true); } catch (e) {} });
+  Logger.log('Respaldo listo: ' + nombre + ' (' + Math.min(lista.length, RESPALDOS_GUARDAR_) + ' guardados)');
+}
+
+function instalarRespaldo() {        // se ejecuta una vez: deja un reloj que hace el respaldo cada dia a las 3 de la madrugada
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'respaldoAhora') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('respaldoAhora').timeBased().everyDays(1).atHour(3).inTimezone(TZ_).create();
+  respaldoAhora();
+  Logger.log('Listo: respaldo diario activado. Mira la carpeta "Respaldos VMA" en tu Drive.');
+}
