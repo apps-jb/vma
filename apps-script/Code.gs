@@ -456,6 +456,7 @@ function manejar0_(q) {
       if (!/^\d{1,2}:\d{2}$/.test(String(q.hora || ''))) return { ok: false, error: 'Hora inválida' };
       var h2 = String(q.hora).split(':'); if (+h2[0] > 23 || +h2[1] > 59) return { ok: false, error: 'Hora inválida' };
       var hr = ('0' + h2[0]).slice(-2) + ':' + h2[1];
+      if (suTrab_(yo)) hr = mine[0].hora;   // usuario unido a un trabajador no cambia la hora
       var nuevos = (q.workers || []).map(String).filter(function (v, i, a2) { return a2.indexOf(v) === i; });
       if (!nuevos.length) return { ok: false, error: 'Un reporte necesita al menos un trabajador. Si ya no sirve, bórralo.' };
       var otros = todas.filter(function (r) { return r.fecha === fe && ridDe_(r) !== q.reporte; });
