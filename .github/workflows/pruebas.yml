@@ -1,0 +1,16 @@
+# Corre las pruebas basicas en cada Pull Request hacia main (y en main). No publica nada.
+name: Pruebas
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: bash tools/probar.sh

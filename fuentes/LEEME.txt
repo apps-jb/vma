@@ -1,3 +1,5 @@
+AVISO: esta carpeta es vieja. El codigo vigente y legible esta en ../src (ver src/LEEME.md).
+
 APP VMA - archivos para usar como base de otro proyecto
 Instalados en Apps Script (lo que corre hoy): Codigo.gs (servidor), Index.html y Pa2..Pa6.html (la app, empaquetada).
 Carpeta "fuentes": el codigo legible. Q*.js, m/ y new8/ son los trozos de la app; build.py y pack.py los empaquetan en Pa*.html.
