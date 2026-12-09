@@ -92,7 +92,7 @@ function doPost(e) {                 // acceso desde otro sitio web (requiere TO
 function api(json) {                 // lo llama la app (google.script.run) y doPost
   var q0 = null; try { q0 = JSON.parse(json); } catch (e) {}
   // los archivos (PDF) no tocan la hoja: no usan el candado, asi no se bloquean entre si ni bloquean al resto
-  if (q0 && /^(plan_get|plan_chk|plan_init|plan_up|pay_sheet)$/.test(String(q0.action))) {
+  if (q0 && /^(plan_get|plan_chk|plan_init|plan_up|pay_sheet|rpt_photo_up)$/.test(String(q0.action))) {   // rpt_photo_up solo crea archivos de foto en Drive: no toca la hoja
     try { return JSON.stringify(manejar_(q0)); } catch (err) { return JSON.stringify({ ok: false, error: String(err) }); }
   }
   // las lecturas no escriben en la hoja: sin candado, asi nunca hacen cola detras de un guardado
@@ -109,7 +109,14 @@ function api(json) {                 // lo llama la app (google.script.run) y do
   lock.waitLock(30000);
   try { return JSON.stringify(manejar_(q0 || JSON.parse(json))); }
   catch (err) { return JSON.stringify({ ok: false, error: String(err) }); }
-  finally { lock.releaseLock(); }
+  finally { lock.releaseLock(); correPendientes_(); }
+}
+// tareas lentas que no necesitan el candado (avisos al celular o por correo): se anotan dentro del guardado y corren cuando ya se solto
+var PENDIENTES_ = [];
+function pendiente_(fn) { PENDIENTES_.push(fn); }
+function correPendientes_() {
+  var l = PENDIENTES_; PENDIENTES_ = [];
+  l.forEach(function (fn) { try { fn(); } catch (e) { /* un aviso que falla no debe afectar lo ya guardado */ } });
 }
 
 var TABS_ = ['tickets', 'mapa', 'alltk', 'rep', 'asis', 'repo', 'drl', 'wk', 'ofi'];   // ofi = botón Oficina (solo Ve); sin él no entra a Driles ni Panel Admin
@@ -278,7 +285,7 @@ function presGet_() { try { return JSON.parse(PropertiesService.getScriptPropert
 
 function manejar_(q) {
   var r = manejar0_(q);
-  if (!/^(list|att_list|whoami|plan_get|us_list|roles_get|rpt_list|rpt_photo|rpt_sum|ping|pres_list|ntfy_info|anot_get|plan_chk|plan_init|plan_up|pay_sheet|drl_list)$/.test(String(q.action))) bump_();
+  if (!/^(list|att_list|whoami|plan_get|us_list|roles_get|rpt_list|rpt_photo|rpt_sum|ping|pres_list|ntfy_info|anot_get|plan_chk|plan_init|plan_up|pay_sheet|rpt_photo_up|drl_list)$/.test(String(q.action))) bump_();
   return r;
 }
 function manejar0_(q) {
@@ -726,7 +733,7 @@ function manejar0_(q) {
       var row = { id: nuevo ? Utilities.getUuid().slice(0, 8) : cur.id, fecha: fch, supervisores: sup.join(','), compania: comp, trabajo: trab, responsable: nuevo ? quien : cur.responsable, grupos: JSON.stringify(gr), obs_final: String(q.obs_final || '').trim().slice(0, 2000), modificado: ahora, mod_por: quien, creado: nuevo ? ahora : cur.creado, creado_por: nuevo ? yo.correo : cur.creado_por, visto: rol === 'admin' ? 'A' : '', procesado: nuevo ? '' : (cur.procesado || ''), del_pide: nuevo ? '' : (cur.del_pide || ''), cambios: nuevo ? '' : JSON.stringify({ por: quien, cuando: ahora, l: difRep_(cur, { fecha: fch, supervisores: sup.join(','), compania: comp, trabajo: trab, obs_final: String(q.obs_final || '').trim().slice(0, 2000) }, gr) }) };
       if (JSON.stringify(row).length > 45000) return { ok: false, error: 'El reporte es demasiado largo' };
       guardar_('Reportes', row);
-      if (nuevo) avisoReporte_(row, gr, yo);
+      if (nuevo) pendiente_(function () { avisoReporte_(row, gr, yo); });   // el aviso sale cuando ya se solto el candado
       var agrega = function (tabla, nom) {
         if (!nom) return;
         var ya = leer_(tabla).some(function (x) { return x.nombre.toLowerCase() === nom.toLowerCase(); });
