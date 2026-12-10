@@ -241,7 +241,7 @@ function permisoSet_(yo, n, row) {   // devuelve '' si puede guardar, o el motiv
   return puede_(yo, ['tickets'], 'e') ? '' : 'No tienes permiso para editar trabajos';
 }
 
-// ---- Aviso por correo a Admin y Oficina cuando se envia un reporte nuevo ----
+// ---- Aviso al celular (ntfy) a Admin y Oficina cuando se envia un reporte nuevo. Sin correo. ----
 var WRAP_URL_ = 'https://apps-jb.github.io/vma/';
 function ascii_(t) { return String(t || '').normalize('NFD').replace(/[^\x20-\x7e]/g, ''); }
 function ntfyTopic_(crear) {
@@ -259,22 +259,8 @@ function avisoReporte_(row, gr, yo) {
   try {
     var no0 = 0, pi0 = 0, n0 = function (v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
     gr.forEach(function (g) { no0 += n0(g.ff) + n0(g.fp); pi0 += n0(g.ffp) + n0(g.fpp); });
-    // 1) aviso al celular (ntfy) si el admin ya lo activo; en ese caso no se manda correo
+    // aviso al celular (ntfy) solo si el admin ya lo activo. Ya NO se manda correo: los reportes nuevos se ven dentro de la app (marca de "sin ver").
     if (ntfyEnviar_('Reporte: ' + row.trabajo, row.compania + ' - ' + row.fecha + '\nNormal ' + no0 + ' | Piedra ' + pi0 + ' | Total ' + (no0 + pi0) + ' ft\nPor: ' + (yo.nombre || yo.correo || '-'))) return;
-    var para = {};
-    usu_().forEach(function (u) { if ((u.rol === 'admin' || u.rol === 'editor') && /@/.test(u.correo || '')) para[String(u.correo).toLowerCase()] = 1; });
-    var lista = Object.keys(para);
-    if (!lista.length) return;
-    var nm = function (v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
-    var no = 0, pi = 0;
-    gr.forEach(function (g) { no += nm(g.ff) + nm(g.fp); pi += nm(g.ffp) + nm(g.fpp); });
-    var cuerpo = 'Nuevo reporte diario\n\n' +
-      'Trabajo: ' + row.trabajo + '\nCompania: ' + row.compania + '\nFecha: ' + row.fecha + '\n' +
-      'Supervisores: ' + (row.supervisores || '-') + '\nEnviado por: ' + (yo.nombre || yo.correo || '-') + '\n\n' +
-      'Pies Normal: ' + no + '\nPies Piedra: ' + pi + '\nTotal: ' + (no + pi) + ' ft\n' +
-      (row.obs_final ? '\nObservaciones: ' + row.obs_final + '\n' : '') +
-      '\nAbre la app VMA, pestana Reportes, para ver todo el detalle y las fotos.';
-    MailApp.sendEmail({ to: lista.join(','), subject: 'VMA - Reporte: ' + row.trabajo + ' (' + row.fecha + ')', body: cuerpo, name: 'VMA App' });
   } catch (e) { /* si el correo falla, el reporte igual queda guardado */ }
 }
 // Ejecuta esta funcion UNA vez desde el editor (boton Ejecutar) para dar permiso de enviar correos.

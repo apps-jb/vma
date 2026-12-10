@@ -47,4 +47,21 @@ vm.runInContext("leer_ = function (t) { return t === 'Reportes' ? [{ id: 'x', re
 r = api({ action: 'rpt_save', id: 'x', fecha: '2026-01-02', compania: 'C', trabajo: 'T', supervisores: [], grupos: [] });
 ok(r.ok === true && ev.includes('hoja:guarda Reportes'), 'editar un reporte existente lo guarda');
 ok(!ev.includes('aviso:sale'), 'editar un reporte viejo no manda aviso');
+
+// ---- Sin correos: el aviso de un reporte nuevo nunca manda correo ----
+let correos = 0, ntfy = 0;
+ctx.MailApp = { sendEmail() { correos++; }, getRemainingDailyQuota() { return 100; } };
+ctx.UrlFetchApp = { fetch() { ntfy++; } };
+const aviso = (topic) => {
+  ctx.TOPIC = topic; correos = 0; ntfy = 0;
+  vm.runInContext(`PropertiesService = { getScriptProperties: function () { return { getProperty: function () { return TOPIC; }, setProperty: function () {} }; } };
+    usu_ = function () { return [{ rol: 'admin', correo: 'a@x.com' }, { rol: 'editor', correo: 'b@x.com' }]; };
+    avisoReporte_ = ORIG_AVISO;
+    avisoReporte_({ trabajo: 'T', compania: 'C', fecha: '2026-01-02' }, [{ ff: '5' }], { nombre: 'P' });`, ctx);
+};
+ctx.ORIG_AVISO = vm.runInContext('(' + fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Code.gs'), 'utf8').match(/function avisoReporte_[\s\S]*?\n}\n/)[0].replace('function avisoReporte_', 'function') + ')', ctx);
+aviso('');
+ok(correos === 0 && ntfy === 0, 'sin avisos al celular activados: no se manda correo ni nada');
+aviso('vma-abc');
+ok(correos === 0 && ntfy === 1, 'con avisos al celular activados: sale 1 aviso al celular y 0 correos');
 process.exit(mal);
