@@ -85,7 +85,8 @@ async function pull(first){
   if(pend>0||Date.now()-lastW<4000)return;
   if(navigator.onLine===false){if(!loaded){if(!(await loadSnap())){loaded=true;showConn('Sin conexión y sin copia guardada. Abre la app una vez con internet.',false)}offBar();render()}return}
   try{
-    const full=FORCE>0&&(FORCE=0,1)||first||CERR||FC||!loaded||!LV||(++PN%4===0);const r=await Promise.race([rpc('list',{v:full?'':LV}),new Promise((_,no)=>setTimeout(()=>no(new Error('La Base de Datos no respondió en 20 segundos')),20000))]);
+    const full=FORCE>0&&(FORCE=0,1)||first||CERR||FC||!loaded||!LV||(++PN%4===0);const t0=Date.now();const r=await Promise.race([rpc('list',{v:full?'':LV}),new Promise((_,no)=>setTimeout(()=>no(new Error('La Base de Datos no respondió en 20 segundos')),20000))]);
+    if(pend>0||lastW>=t0)return;   // alguien guardo mientras esta lista venia en camino: es vieja (no trae lo que se acaba de guardar, ej. el 3 Hour) y NO debe pisar lo nuevo; la siguiente actualizacion trae todo
     if(!r.ok&&r.error==='login'){mostrarLogin();return}if(!r.ok)throw new Error(r.error||'error desconocido');
     if(r.same){SNAPT=Date.now();try{cput('when',SNAPT)}catch(x){}offBar();return}LV=r.v||'';
     J=r.jobs.map(x=>objOf('jobs',x));T=r.tickets.map(x=>objOf('tickets',x));loaded=true;

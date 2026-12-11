@@ -26,7 +26,8 @@ if __name__ == '__main__':
         if '--check' in sys.argv:
             if f.read_text(encoding='utf8') != h: mal.append(n)
         else:
-            f.write_text(h, encoding='utf8', newline=''); print('listo', n)
+            crlf = f.exists() and b'\r\n' in f.read_bytes()   # respeta el formato de saltos de linea que ya tenia el archivo (asi git solo ve lo que de verdad cambio)
+            f.write_text(h.replace('\n', '\r\n') if crlf else h, encoding='utf8', newline=''); print('listo', n)
     if mal:
         print('NO COINCIDEN src/ y apps-script/ en: ' + ', '.join(mal) + '. Corre: python3 tools/empaquetar.py'); sys.exit(1)
     if '--check' in sys.argv: print('src/ y apps-script/ coinciden')
