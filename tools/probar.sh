@@ -41,4 +41,7 @@ python3 tools/version_sw.py --check || fallo "version de sw.js"
 echo "6) El candado de guardados: las fotos no lo usan y los avisos salen despues de soltarlo"
 node tools/probar_candado.js || fallo "candado de guardados"
 
+echo "7) Actualizacion automatica: una lista vieja no pisa lo que el usuario acaba de guardar (3 Hour)"
+node tools/probar_pull.js || fallo "actualizacion automatica pisa lo guardado"
+
 [ $mal = 0 ] && echo "TODO BIEN" || { echo "HAY FALLOS"; exit 1; }
