@@ -579,7 +579,7 @@ const pnum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return 
 const cents=n=>Math.round(n*100)/100;
 function rateFor(w,wm){const h=(w&&w.hist)||{},all=Object.keys(h),ks=all.filter(k=>k<=wm).sort();return ks.length?pnum(h[ks[ks.length-1]]):(all.length?0:pnum(w&&w.pago))}
 function payDay(d,V){if(!(V>0))return 0;if(d.cat==='c')return V;if(d.cat==='m')return V/2;if(d.cat==='h'||d.cat==='x')return cents(V/9*d.h);return 0}
-function payWeek(wid,wm){const w=AT.wk.find(x=>x.id===wid)||{id:wid,name:wid,pago:''},V=rateFor(w,wm);
+function payWeek(wid,wm,ov){const w=AT.wk.find(x=>x.id===wid)||{id:wid,name:wid,pago:''},V=ov==null?rateFor(w,wm):ov;
   const days=atDays().filter(d=>d.wid===wid&&monOf(d.fecha)===wm).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   let tot=0,dias=0,hrs=0,rev=0;
   const rows=days.map(d=>{const v=payDay(d,V);tot+=v;if(d.cat==='c'||d.cat==='x')dias++;else if(d.cat==='m')dias+=.5;else if(d.cat==='h')hrs+=d.h;if(d.cat==='r'||d.cat==='o')rev++;return{d,v}});
@@ -588,6 +588,10 @@ const tm=x=>x==null?'-':pad2(Math.floor(x/60))+':'+pad2(x%60);
 function payWeeks(){const wm=PY.wm;return 'Semana '+isoW(wm)+' · '+wrange(wm)}
 const PYSI="<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5M8 12h8M8 16h8M12 11v9'/></svg>";
 const pyTop=(ti,cl,on)=>`<div class='row' style='gap:8px'><b style='font-size:20px;flex:1;min-width:0'>${ti}</b><button id='py_pdf' class='py-pdf' aria-label='Ver PDF' title='Ver vista previa del PDF' ${on?'':'disabled'}>${typeof PDFI==='string'?PDFI:'PDF'}</button><button id='py_sh' class='py-pdf' aria-label='Exportar a Google Sheets' title='Exportar a Google Sheets' ${on?'':'disabled'}>${PYSI}</button><button id='py_x' style='padding:8px 14px;font-size:14px'>${cl}</button></div>`;
+function payRows(x){return `<div class='card' style='padding:0;overflow:hidden'><div style='display:grid;grid-template-columns:1.3fr .8fr .8fr 1fr;gap:6px;padding:10px 12px;font-size:12px;font-weight:800;background:var(--acc);color:#fff'><span>Día</span><span>Entrada</span><span>Salida</span><span style='text-align:right'>Valor</span></div>
+${x.rows.length?x.rows.map(({d,v},q)=>{const c=CATS[d.cat];return `<div style='display:grid;grid-template-columns:1.3fr .8fr .8fr 1fr;gap:6px;padding:10px 12px;align-items:center;border-top:1px solid var(--line);${q%2?'':'background:color-mix(in srgb,var(--line) 22%,transparent)'}'><span><b>${esc(fdl(d.fecha))}</b><div style='font-size:12px;color:${c.c};font-weight:700'>${esc(c.n)}${d.h?' · '+fh(d.h)+' h':''}</div></span><span>${tm(d.in)}</span><span>${tm(d.out)}</span><b style='text-align:right;font-size:16px'>${d.cat==='r'||d.cat==='o'||!x.V?'—':money(v)}</b></div>`}).join(''):`<div class='as-empty'>Sin registros esta semana.</div>`}
+<div style='display:flex;align-items:center;justify-content:space-between;padding:14px 14px;border-top:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card))'><b style='font-size:16px'>Total a pagar</b><b style='font-size:26px'>${x.V?money(x.tot):'—'}</b></div></div>
+${x.rev?`<p style='color:var(--bad);margin:6px 2px'>Hay ${x.rev} día${x.rev===1?'':'s'} por revisar. No se pagan hasta corregir el reporte.</p>`:''}${x.V?'':`<p class='mut' style='color:#c27f05;margin:6px 2px'>Escribe cuánto se le paga por día y toca Guardar para ver el total.</p>`}`}
 function payHtml(){
   if(PY.mode==='inf'){const all=[...new Set(atDays().filter(d=>monOf(d.fecha)===PY.wm).map(d=>d.wid))].sort((a,b)=>a.localeCompare(b,'es')).map(id=>payWeek(id,PY.wm));
     const sin=all.filter(x=>!x.V),gran=cents(all.reduce((s,x)=>s+x.tot,0));
@@ -599,12 +603,9 @@ ${sin.length?`<p class='mut' style='color:#c27f05'>Sin valor de pago (no incluid
   const x=payWeek(PY.wid,PY.wm);
   return `<div>${pyTop('Pago de la semana',PY.back?'‹ Informe':'Cerrar',!!x.V)}<p class='mut' style='margin:2px 0 10px'>${esc(payWeeks())}</p>
 <div class='card'><div style='font-size:22px;font-weight:800'>${esc(x.w.name)}</div><div class='mut' style='margin:8px 0 4px;font-weight:700'>Pago por día ($)</div><div class='row' style='gap:8px'><input id='py_in' inputmode='decimal' value='${x.V?esc(String(x.V)):''}' placeholder='Ej. 120' style='flex:1;min-width:0'><button id='py_sv' class='p' style='padding:10px 16px'>Guardar</button></div><div class='mut' style='font-size:12px;margin-top:6px'>Solo cambia esta semana. Las demás semanas con valor no se tocan; las nuevas sin valor heredan el último.</div></div>
-<div class='card' style='padding:0;overflow:hidden'><div style='display:grid;grid-template-columns:1.3fr .8fr .8fr 1fr;gap:6px;padding:10px 12px;font-size:12px;font-weight:800;background:var(--acc);color:#fff'><span>Día</span><span>Entrada</span><span>Salida</span><span style='text-align:right'>Valor</span></div>
-${x.rows.length?x.rows.map(({d,v},q)=>{const c=CATS[d.cat];return `<div style='display:grid;grid-template-columns:1.3fr .8fr .8fr 1fr;gap:6px;padding:10px 12px;align-items:center;border-top:1px solid var(--line);${q%2?'':'background:color-mix(in srgb,var(--line) 22%,transparent)'}'><span><b>${esc(fdl(d.fecha))}</b><div style='font-size:12px;color:${c.c};font-weight:700'>${esc(c.n)}${d.h?' · '+fh(d.h)+' h':''}</div></span><span>${tm(d.in)}</span><span>${tm(d.out)}</span><b style='text-align:right;font-size:16px'>${d.cat==='r'||d.cat==='o'||!x.V?'—':money(v)}</b></div>`}).join(''):`<div class='as-empty'>Sin registros esta semana.</div>`}
-<div style='display:flex;align-items:center;justify-content:space-between;padding:14px 14px;border-top:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card))'><b style='font-size:16px'>Total a pagar</b><b style='font-size:26px'>${x.V?money(x.tot):'—'}</b></div></div>
-${x.rev?`<p style='color:var(--bad);margin:6px 2px'>Hay ${x.rev} día${x.rev===1?'':'s'} por revisar. No se pagan hasta corregir el reporte.</p>`:''}${x.V?'':`<p class='mut' style='color:#c27f05;margin:6px 2px'>Escribe cuánto se le paga por día y toca Guardar para ver el total.</p>`}
+<div id='py_rows'>${payRows(x)}</div>
 </div>`}
-function payPaint(){const d=$('#paymod');if(!d)return;const ae=document.activeElement;if(ae&&d.contains(ae)&&ae.tagName==='INPUT')return;const y=d.scrollTop;d.innerHTML=payHtml();d.scrollTop=y}
+function payPaint(force){const d=$('#paymod');if(!d)return;const ae=document.activeElement;if(!force&&ae&&d.contains(ae)&&ae.tagName==='INPUT')return;const y=d.scrollTop;d.innerHTML=payHtml();d.scrollTop=y}
 function payOpen(mode,wm,wid,back){PY.mode=mode;PY.wm=wm;PY.wid=wid||'';PY.back=!!back;let d=$('#paymod');if(!d){d=document.createElement('div');d.id='paymod';d.className='sheet';d.style.zIndex=46;document.body.appendChild(d)}d.innerHTML=payHtml();d.scrollTop=0}
 /* PDF en tabla (a mano, sin librerias) */
 function pdfTable(o){
@@ -713,8 +714,9 @@ document.addEventListener('click',async e=>{const g=s=>e.target&&e.target.closes
   if(g('#py_sv')){e.stopPropagation();if(offNow())return toast(OFFMSG);const w=AT.wk.find(x=>x.id===PY.wid);if(!w)return toast('No encontré al trabajador en la lista');
     const v=($('#py_in').value||'').replace(',','.').replace(/[^0-9.]/g,'');const sem=PY.wm;const sb=$('#py_sv');if(sb){sb.disabled=true;sb.textContent='Guardando...'}
     const fz={};atDays().filter(d=>d.wid===w.id).map(d=>monOf(d.fecha)).filter((m,i,a)=>a.indexOf(m)===i&&m!==sem).forEach(m=>{if(!((w.hist||{})[m])){const r0=rateFor(w,m);if(r0>0)fz[m]=String(r0)}});
-    await wkRun(()=>{w.hist=Object.assign({},w.hist||{},fz);if(v===''){delete w.hist[sem];delete w.hist['c'+sem]}else{w.hist[sem]=v;w.hist['c'+sem]='1'}},()=>rpc('wk_set',{nombre:w.name,pago:v,sem,fz}),'Pago guardado solo para esta semana');payPaint()}
+    await wkRun(()=>{w.hist=Object.assign({},w.hist||{},fz);if(v===''){delete w.hist[sem];delete w.hist['c'+sem]}else{w.hist[sem]=v;w.hist['c'+sem]='1'}},()=>rpc('wk_set',{nombre:w.name,pago:v,sem,fz}),'Pago guardado solo para esta semana');payPaint(true)}
 },true);
+document.addEventListener('input',e=>{if(!e.target||e.target.id!=='py_in'||PY.mode!=='w')return;const v=pnum(e.target.value),h=$('#py_rows');if(h)h.innerHTML=payRows(payWeek(PY.wid,PY.wm,v))});
 (function(){let sx=0;document.addEventListener('scroll',e=>{const c=e.target;if(c&&c.classList&&c.classList.contains('as-chips'))sx=c.scrollLeft},true);
   const go=()=>{const m=document.getElementById('main');if(!m)return false;new MutationObserver(()=>{const c=m.querySelector('.as-chips');if(c&&!c._k){c._k=1;c.scrollLeft=sx}}).observe(m,{childList:true,subtree:true});return true};
   if(!go())document.addEventListener('DOMContentLoaded',go)})();
