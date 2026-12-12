@@ -548,7 +548,7 @@ async function wkRun(opt,call,okMsg){AT.pend++;opt();wkPaint();
   try{const r=await call();if(!r.ok)throw new Error(r.error||'No se pudo');if(okMsg)toast(typeof okMsg==='function'?okMsg(r):okMsg)}
   catch(e){toast(emsg(e));AT.pend--;AT.force=true;AT.v='';await attLoad(true);wkPaint();return}
   AT.pend--;AT.v='';cput('pl:asis',{when:Date.now(),r:{oficios:AT.ofi,workers:AT.wk.map(w=>({nombre:w.name,activo:w.on?'':'no',pago:w.pago||'',ocupacion:w.ocup||'',hist:JSON.stringify(w.hist||{})})),rows:AT.as.map(x=>({id:x.id,fecha:x.fecha,hora:x.hora,tipo:x.tipo,trabajador:x.name,reporta:x.rep,reporte:x.rid,obs:x.obs,lat:x.lat,lng:x.lng,correo:x.mail,creado:x.at})),hoy:AT.hoy}});
-  rr(false)}
+  rr(false);return true}
 document.addEventListener('click',async e=>{const g=s=>e.target.closest&&e.target.closest(s);let el;
   if(g('#drw_wk')){drawer(false);return wkOpen()}
   if(g('#as_wk_btn'))return wkOpen();
@@ -714,7 +714,7 @@ document.addEventListener('click',async e=>{const g=s=>e.target&&e.target.closes
   if(g('#py_sv')){e.stopPropagation();if(offNow())return toast(OFFMSG);const w=AT.wk.find(x=>x.id===PY.wid);if(!w)return toast('No encontré al trabajador en la lista');
     const v=($('#py_in').value||'').replace(',','.').replace(/[^0-9.]/g,'');const sem=PY.wm;const sb=$('#py_sv');if(sb){sb.disabled=true;sb.textContent='Guardando...'}
     const fz={};atDays().filter(d=>d.wid===w.id).map(d=>monOf(d.fecha)).filter((m,i,a)=>a.indexOf(m)===i&&m!==sem).forEach(m=>{if(!((w.hist||{})[m])){const r0=rateFor(w,m);if(r0>0)fz[m]=String(r0)}});
-    await wkRun(()=>{w.hist=Object.assign({},w.hist||{},fz);if(v===''){delete w.hist[sem];delete w.hist['c'+sem]}else{w.hist[sem]=v;w.hist['c'+sem]='1'}},()=>rpc('wk_set',{nombre:w.name,pago:v,sem,fz}),'Pago guardado solo para esta semana');payPaint(true)}
+    const ok=await wkRun(()=>{w.hist=Object.assign({},w.hist||{},fz);if(v===''){delete w.hist[sem];delete w.hist['c'+sem]}else{w.hist[sem]=v;w.hist['c'+sem]='1'}},()=>rpc('wk_set',{nombre:w.name,pago:v,sem,fz}),'Pago guardado solo para esta semana');if(!$('#paymod'))return;if(!ok)return payPaint(true);if(PY.back)return payOpen('inf',PY.wm,'',false);$('#paymod').remove()}
 },true);
 document.addEventListener('input',e=>{if(!e.target||e.target.id!=='py_in'||PY.mode!=='w')return;const v=pnum(e.target.value),h=$('#py_rows');if(h)h.innerHTML=payRowsHtml(payWeek(PY.wid,PY.wm,v))});
 (function(){let sx=0;document.addEventListener('scroll',e=>{const c=e.target;if(c&&c.classList&&c.classList.contains('as-chips'))sx=c.scrollLeft},true);
