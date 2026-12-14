@@ -1383,7 +1383,7 @@ const PEI={x:"<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke
  sv:"<svg viewBox='0 0 24 24' width='17' height='17' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12l5 5L20 7'/></svg>"};
 const PE={job:null,doc:null,ann:{},tool:'mv',col:'#e8680f',wd:3,zoom:1,ro:true,undo:[],dirty:false,info:null,pg:{},busy:false,cur:null};
 const peKey=id=>'pl:an_'+String(id).replace(/[^A-Za-z0-9_-]/g,'_');
-const PECOL=['#e8680f','#d62f27','#1f6fe0','#1f9d55','#111111','#ffd23f'];
+const PECOL=['#e8680f','#d62f27','#1f6fe0','#1f9d55','#111111','#ffd23f','#ffffff'];
 const peWhen=s=>{try{return new Date(s).toLocaleString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return ''}};
 const peTO=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('tardó demasiado')),ms))]);
 const peScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('script'));document.head.appendChild(s)});
@@ -1406,10 +1406,10 @@ const peCss=()=>{if(document.getElementById('pe-css'))return;const s=document.cr
 #pdfe .pe-pg{position:relative;display:inline-block;margin:0 auto 12px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.5);vertical-align:top}
 #pdfe .pe-pg canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%}
 #pdfe .pe-pg .pe-o{touch-action:none}#pdfe.draw .pe-pg .pe-o{cursor:crosshair}
-#pdfe .pe-pn{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:1px 7px;border-radius:99px;z-index:2}
 #pdfe .pe-bar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:#2a1a10;border-top:1px solid #4b2d1a}
 #pdfe .pe-col{width:26px!important;min-width:26px!important;height:26px!important;padding:0!important;border-radius:50%!important;border:2px solid rgba(255,255,255,.35)!important}
 #pdfe .pe-col.on{border-color:#fff!important;transform:scale(1.15)}
+#pdfe .pe-col.w{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)!important}#pdfe .pe-col.w.on{border-color:#e8680f!important}
 #pdfe .pe-sep{width:1px;height:24px;background:rgba(255,255,255,.18);margin:0 2px}
 #pdfe .pe-msg{margin:40px auto;color:#e6c9a4}
 #pe-modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -1428,7 +1428,7 @@ function peItem(it,c,W,H){c.save();c.lineCap='round';c.lineJoin='round';
   if(it.t==='p'||it.t==='h'){const P=it.pts;if(!P||!P.length){c.restore();return}c.strokeStyle=it.c;c.lineWidth=it.w/600*W*(it.t==='h'?5:1);if(it.t==='h'){c.globalAlpha=.38;c.lineCap='butt'}
     c.beginPath();c.moveTo(P[0][0]*W,P[0][1]*H);if(P.length===1)c.lineTo(P[0][0]*W+.1,P[0][1]*H);for(let i=1;i<P.length;i++)c.lineTo(P[i][0]*W,P[i][1]*H);c.stroke()}
   else if(it.t==='l'){c.strokeStyle=it.c;c.lineWidth=it.w/600*W;c.beginPath();c.moveTo(it.a[0]*W,it.a[1]*H);c.lineTo(it.b[0]*W,it.b[1]*H);c.stroke()}
-  else if(it.t==='x'){const px=it.s/1000*W;c.font='800 '+px+'px system-ui,-apple-system,Segoe UI,sans-serif';c.textBaseline='top';c.lineWidth=px/5;c.strokeStyle='rgba(255,255,255,.9)';c.fillStyle=it.c;const ls=String(it.tx||'').split('\n');ls.forEach((t,i)=>{c.strokeText(t,it.x*W,it.y*H+i*px*1.2);c.fillText(t,it.x*W,it.y*H+i*px*1.2)})}
+  else if(it.t==='x'){const px=it.s/1000*W;c.font='800 '+px+'px system-ui,-apple-system,Segoe UI,sans-serif';c.textBaseline='top';c.lineWidth=px/5;c.strokeStyle=it.c==='#ffffff'?'rgba(0,0,0,.75)':'rgba(255,255,255,.9)';c.fillStyle=it.c;const ls=String(it.tx||'').split('\n');ls.forEach((t,i)=>{c.strokeText(t,it.x*W,it.y*H+i*px*1.2);c.fillText(t,it.x*W,it.y*H+i*px*1.2)})}
   c.restore()}
 function peRedraw(n){const o=PE.pg[n];if(!o||!o.ov)return;const c=o.ov.getContext('2d'),W=o.ov.width,H=o.ov.height;c.clearRect(0,0,W,H);(PE.ann[n]||[]).forEach(it=>peItem(it,c,W,H));if(o.live)peItem(o.live,c,W,H);
   const g=peSelG(n);if(g){c.save();c.translate(g.cx,g.cy);c.rotate(g.rot);c.setLineDash([8*g.k,6*g.k]);c.lineWidth=2*g.k;c.strokeStyle='#1f6fe0';c.strokeRect(-g.hw,-g.hh,2*g.hw,2*g.hh);c.setLineDash([]);c.beginPath();c.moveTo(0,-g.hh);c.lineTo(0,-g.hl);c.stroke();c.beginPath();c.arc(0,-g.hl,13*g.k,0,7);c.fillStyle='#fff';c.fill();c.stroke();c.font='700 '+(17*g.k)+'px system-ui,sans-serif';c.fillStyle='#1f6fe0';c.textAlign='center';c.textBaseline='middle';c.fillText('↻',0,-g.hl+g.k);c.restore()}}
@@ -1440,7 +1440,7 @@ async function peRender(n,pgEl){const o=PE.pg[n];if(!o)return;if(o.busy){o.again
   await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;cv.width=tmp.width;cv.height=tmp.height;cv.getContext('2d').drawImage(tmp,0,0);ov.width=tmp.width;ov.height=tmp.height;o.ov=ov;o.done=true;peRedraw(n)}catch(e){}o.busy=false;if(o.again){o.again=false;o.done=false;peRender(n,pgEl)}}
 function peLayout(){const sc=document.querySelector('#pdfe .pe-sc');if(!sc||!PE.doc)return;sc.innerHTML='';PE.pg={};PE.sel=null;PE.io&&PE.io.disconnect();const wr=document.createElement('div');wr.className='pe-wrap';sc.appendChild(wr);
   PE.io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){const n=+en.target.dataset.n;if(!PE.pg[n].done)peRender(n,en.target)}}),{root:sc,rootMargin:'600px 0px'});
-  for(let n=1;n<=PE.doc.numPages;n++){const d=document.createElement('div');d.className='pe-pg';d.dataset.n=n;d.style.width=Math.round((sc.clientWidth-20)*PE.zoom)+'px';d.style.height=Math.round((sc.clientWidth-20)*PE.zoom*((PE.ars&&PE.ars[n])||1.294))+'px';d.innerHTML="<canvas class='pe-c'></canvas><canvas class='pe-o'></canvas><span class='pe-pn'>"+n+'/'+PE.doc.numPages+'</span>';wr.appendChild(d);PE.pg[n]={el:d};PE.io.observe(d);peBind(d,n)}}
+  for(let n=1;n<=PE.doc.numPages;n++){const d=document.createElement('div');d.className='pe-pg';d.dataset.n=n;d.style.width=Math.round((sc.clientWidth-20)*PE.zoom)+'px';d.style.height=Math.round((sc.clientWidth-20)*PE.zoom*((PE.ars&&PE.ars[n])||1.294))+'px';d.innerHTML="<canvas class='pe-c'></canvas><canvas class='pe-o'></canvas>";wr.appendChild(d);PE.pg[n]={el:d};PE.io.observe(d);peBind(d,n)}}
 function peXY(ev,ov){const r=ov.getBoundingClientRect();return[Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height))]}
 function peHit(n,x,y){const L=PE.ann[n]||[],o=PE.pg[n].ov,W=o.width,H=o.height,th=22*(W/(o.getBoundingClientRect().width||W));let best=-1,bd=1e9;
   L.forEach((it,i)=>{let qx=x,qy=y;if(it.r){const b=peBox(it,W,H),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,dx=x*W-cx,dy=y*H-cy,co=Math.cos(-it.r),si=Math.sin(-it.r);qx=(cx+dx*co-dy*si)/W;qy=(cy+dx*si+dy*co)/H}
@@ -1463,7 +1463,7 @@ function peDirty(){PE.dirty=true;const b=document.querySelector('#pdfe .sv');if(
 function peInfo(){const e=document.querySelector('#pdfe .pe-info');if(!e)return;const i=PE.info;e.innerHTML=i&&i.cuando?`✎ Última edición: <b>${esc(i.por||'')}</b> · ${esc(peWhen(i.cuando))}${PE.ro?'':' <span style="opacity:.7">· al dar Guardar todos verán tus marcas</span>'}`:(PE.ro?'Todavía no hay marcas en este plano.':'Todavía no hay marcas. Dibuja y toca Guardar para que todos las vean.')}
 function peBar(){const e=document.querySelector('#pdfe .pe-bar');if(!e)return;if(PE.ro){e.style.display='none';return}e.style.display='flex';
   const tb=(k,i,t)=>`<button data-pt='${k}' class='${PE.tool===k?'on':''}' title='${t}' aria-label='${t}'>${PEI[i||k]}</button>`;
-  e.innerHTML=tb('mv','mv','Seleccionar y mover')+tb('p','p','Línea libre')+tb('h','h','Resaltar')+tb('l','l','Línea recta')+tb('t','t','Texto')+tb('e','e','Borrar una marca')+`<span class='pe-sep'></span>`+PECOL.map(c=>`<button data-pc='${c}' class='pe-col ${PE.col===c?'on':''}' style='background:${c}' aria-label='Color'></button>`).join('')+`<span class='pe-sep'></span><button data-pw='1' title='Grosor'>${'●'.repeat(1)}<span style='font-size:${8+PE.wd*2}px;line-height:1'>●</span></button><button data-pu='1' title='Deshacer'>${PEI.u}</button>`;
+  e.innerHTML=tb('mv','mv','Seleccionar y mover')+tb('p','p','Línea libre')+tb('h','h','Resaltar')+tb('l','l','Línea recta')+tb('t','t','Texto')+tb('e','e','Borrar una marca')+`<span class='pe-sep'></span>`+PECOL.map(c=>`<button data-pc='${c}' class='pe-col${c==='#ffffff'?' w':''} ${PE.col===c?'on':''}' style='background:${c}' aria-label='${c==='#ffffff'?'Color blanco':'Color'}'></button>`).join('')+`<span class='pe-sep'></span><button data-pw='1' title='Grosor'>${'●'.repeat(1)}<span style='font-size:${8+PE.wd*2}px;line-height:1'>●</span></button><button data-pu='1' title='Deshacer'>${PEI.u}</button>`;
   document.getElementById('pdfe').classList.toggle('draw',PE.tool!=='mv')}
 async function peSave(){if(PE.busy||PE.ro)return;if(offNow())return toast(OFFMSG);PE.busy=true;const b=document.querySelector('#pdfe .sv');if(b)b.textContent='Guardando...';
   try{const data=JSON.stringify({v:1,pages:PE.ann}),r=await rpc('anot_save',{job:PE.job.id,data});if(!r.ok)throw new Error(r.error||'No se pudo guardar');
