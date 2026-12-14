@@ -247,7 +247,7 @@ const sd=v=>v?v.slice(5,7)+'/'+v.slice(8,10):'—';
 async function saveJob(j,patch){const nj={...j,...patch};delete nj.id;const i=J.findIndex(x=>x.id===j.id);if(i>=0)J[i]={...nj,id:j.id};else J.push({...nj,id:j.id});render();if(db){try{await db.doc('jobs/'+j.id).set(nj)}catch{toast('No se pudo guardar el trabajo')}}}
 const canJob=()=>!ME||cap('tickets','d');
 const fmtAc=v=>{try{return new Date(v).toLocaleString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return ''}};
-function jcMap(j){if(!j.pdf)return '';const ed=cap('tickets','a');return `<div class='jc-mp'><span class='jc-mi'>${j.acu?`✎ Editado por <b>${esc(j.apor||'—')}</b> · ${esc(fmtAc(j.acu))}`:'Mapa sin ediciones'}</span><button type='button' class='jc-mb' data-cmap='${esc(j.id)}'>${MAPI} ${ed?'Editar mapa':'Ver mapa'}</button></div>`}
+function jcMap(j){if(!j.pdf)return '';const ed=cap('tickets','a');const th=window.jcThumb?window.jcThumb(j):'';return `<div class='jc-thw' data-thw='${esc(j.id)}' data-cmap='${esc(j.id)}' role='button' aria-label='Abrir mapa'>${th?`<img src='${th}' alt='Mapa' draggable='false'>`:`<span class='jc-thp'>${MAPI} Cargando miniatura…</span>`}</div><div class='jc-mp'><span class='jc-mi'>${j.acu?`✎ Editado por <b>${esc(j.apor||'—')}</b> · ${esc(fmtAc(j.acu))}`:'Mapa sin ediciones'}</span><button type='button' class='jc-mb' data-cmap='${esc(j.id)}'>${MAPI} ${ed?'Editar mapa':'Ver mapa'}</button></div>`}
 function vTickets(){
   SX.live=false;
   if(jsel&&!canJob())jsel=null;

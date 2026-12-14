@@ -1067,7 +1067,7 @@ window.rpJobBar=function(j,big){const ft=rpNum(j.ft);if(!(ft>0)||!RSUM.ok)return
 .jc-ic{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .jc-m{flex:1;min-width:0}.jc-t{display:flex;align-items:center;gap:8px;justify-content:space-between}.jc-t b{color:#fff;font-size:16px;line-height:1.2;word-break:break-word;min-width:0}.jc-map{color:#f0913a;vertical-align:-2px}
 .jc-cat{flex:none;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 20%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap}
-.jc-mp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}.jc-mi{font-size:12px;color:#cfae88}.jc-mi b{color:#f6cfa6}.jc-mb{padding:6px 12px;font-size:13px;font-weight:700;border-radius:10px;border:0;color:#fff;background:linear-gradient(135deg,#e8903a,#c9702a);display:inline-flex;gap:5px;align-items:center}.jc-s{font-size:12px;color:#cfae88;margin-top:1px}.jc-go{flex:none;color:#f6cfa6;font-size:22px;opacity:.8}
+.jc-thw{margin-top:10px;height:150px;border-radius:12px;overflow:hidden;background:#fff;border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;cursor:pointer}.jc-thw img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}.jc-thp{color:#8a7560;font-size:12px;display:flex;gap:6px;align-items:center}.jc-mp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}.jc-mi{font-size:12px;color:#cfae88}.jc-mi b{color:#f6cfa6}.jc-mb{padding:6px 12px;font-size:13px;font-weight:700;border-radius:10px;border:0;color:#fff;background:linear-gradient(135deg,#e8903a,#c9702a);display:inline-flex;gap:5px;align-items:center}.jc-s{font-size:12px;color:#cfae88;margin-top:1px}.jc-go{flex:none;color:#f6cfa6;font-size:22px;opacity:.8}
 .jc .jb{margin-top:6px;max-width:none}.jc .jb-t{color:#e3c7a4;font-size:12px;margin-bottom:3px}.jc .jb-t b{color:#fff}.jc .jb-b{background:rgba(255,255,255,.16);height:8px}.jc .jb-b i:nth-child(2){background:#7d96b3!important}
 .jc .jb-pl{margin-top:5px}.jc .jb-pl .n{background:rgba(240,145,58,.28);color:#ffc58a}.jc .jb-pl .p{background:rgba(125,150,179,.28);color:#c3d3e6}.jc .jb-pl .f{background:rgba(255,255,255,.12);color:#f6e3cc}.jc .jb-pl em{color:#cfae88}
 .jchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
@@ -1125,6 +1125,17 @@ function pdfBytes(ids,prog){const key=String(ids||'');let q=PDFQ[key];
     pdfWrite(key,o.slice().buffer);return o}finally{delete PDFQ[key]}})()}
   if(prog){q.subs.push(prog);try{prog(q.last)}catch(e){}}
   return q.p.then(u=>u.slice())}
+/* miniatura del mapa en la tarjeta: pagina 1 del PDF con las marcas; se rehace si cambia el PDF o alguien lo edita */
+const TH={},THQ=[],THS=new Set();let THB=false;
+const thKey=j=>j.id+'|'+j.pdf+'|'+(j.acu||'');
+window.jcThumb=function(j){const k=thKey(j);if(TH[k])return TH[k];if(!THS.has(k)&&!REPLAY){THS.add(k);cget('th:'+k).then(v=>{if(v&&String(v).startsWith('data:')){TH[k]=v;thPaint(j.id,v)}else{THQ.push(j);thRun()}}).catch(()=>{THQ.push(j);thRun()})}return ''};
+function thPaint(id,src){document.querySelectorAll("[data-thw='"+id+"']").forEach(w=>{w.innerHTML="<img src='"+src+"' alt='Mapa' draggable='false'>"})}
+async function thRun(){if(THB)return;THB=true;try{while(THQ.length){const j=THQ.shift();if(offNow()){THS.delete(thKey(j));continue}
+  try{const k=thKey(j),lib=await peLib(),u=await pdfBytes(j.pdf),doc=await lib.getDocument({data:u}).promise;let ann={};
+    try{const a=await rpc('anot_get',{job:j.id});let ad=a&&a.ok?a:null;if(!ad)ad=JSON.parse(await cget(peKey(j.id))||'null');if(ad&&ad.data)ann=JSON.parse(ad.data).pages||{}}catch(e){}
+    const pg=await doc.getPage(1),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(2,640/v1.width)}),cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+    const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;(ann[1]||[]).forEach(it=>peItem(it,cx,cv.width,cv.height));
+    const src=cv.toDataURL('image/jpeg',.72);TH[k]=src;try{cput('th:'+k,src)}catch(e){}thPaint(j.id,src);try{doc.destroy()}catch(e){}}catch(e){THS.delete(thKey(j))}}}finally{THB=false}}
 function pdfPre(){try{if(typeof peLib==='function'&&!window.__pdfjs)peLib().catch(()=>{});const j=J.find(x=>x.id===jsel);if(j&&j.pdf&&!offNow())pdfHas(String(j.pdf)).then(c=>{if(!c)pdfBytes(j.pdf).catch(()=>{})})}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.jc'))setTimeout(pdfPre,700)});
 /* baja en segundo plano los planos de todos los trabajos (uno a la vez) para que abran al instante */
