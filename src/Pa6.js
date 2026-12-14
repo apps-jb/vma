@@ -1384,6 +1384,8 @@ const PEI={x:"<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke
 const PE={job:null,doc:null,ann:{},tool:'mv',col:'#e8680f',wd:3,zoom:1,ro:true,undo:[],dirty:false,info:null,pg:{},busy:false,cur:null};
 const peKey=id=>'pl:an_'+String(id).replace(/[^A-Za-z0-9_-]/g,'_');
 const PECOL=['#e8680f','#d62f27','#1f6fe0','#1f9d55','#111111','#ffd23f','#ffffff'];
+const peFont=px=>'800 '+px+'px system-ui,-apple-system,Segoe UI,sans-serif';let peMC=null;
+function peTxW(ls,px){try{peMC=peMC||document.createElement('canvas').getContext('2d');peMC.font=peFont(px);return Math.max(1,...ls.map(t=>peMC.measureText(t).width))}catch(e){return Math.max(1,...ls.map(t=>t.length))*px*.58}}
 const peWhen=s=>{try{return new Date(s).toLocaleString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return ''}};
 const peTO=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('tardó demasiado')),ms))]);
 const peScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('script'));document.head.appendChild(s)});
@@ -1414,21 +1416,21 @@ const peCss=()=>{if(document.getElementById('pe-css'))return;const s=document.cr
 #pdfe .pe-msg{margin:40px auto;color:#e6c9a4}
 #pe-modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
 #pe-modal>div{background:var(--card,#fff);color:var(--tx,#2f2016);border-radius:18px;padding:16px;width:100%;max-width:340px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
-#pe-modal input{width:100%;margin:10px 0}#pe-modal .r{display:flex;gap:8px}#pe-modal .r button{flex:1}
+#pe-modal input{width:100%;margin:10px 0}#pe-modal textarea{display:block;box-sizing:border-box;width:100%;margin:10px 0 4px;min-height:92px;max-height:40vh;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(87,55,33,.35);font:700 16px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;text-align:center;resize:none;background:var(--card,#fff);color:inherit}#pe-modal textarea:focus{outline:none;border-color:#e8680f;box-shadow:0 0 0 3px rgba(232,104,15,.18)}#pe-modal .pe-hint{margin:0 0 12px;font-size:12px;opacity:.7;text-align:center}#pe-modal .r{display:flex;gap:8px}#pe-modal .r button{flex:1}
 `;document.head.appendChild(s)};
 function peModal(html,ok){let m=document.getElementById('pe-modal');if(m)m.remove();m=document.createElement('div');m.id='pe-modal';m.innerHTML='<div>'+html+'</div>';document.body.appendChild(m);
-  m.addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target===m){m.remove();return}if(!b)return;if(b.dataset.k==='ok'){const v=(m.querySelector('input')||{}).value;m.remove();ok&&ok(v)}else if(b.dataset.k==='no'){m.remove()}else if(b.dataset.k==='x'){m.remove();ok&&ok('x')}});
-  const i=m.querySelector('input');if(i)setTimeout(()=>i.focus(),50)}
+  m.addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target===m){m.remove();return}if(!b)return;if(b.dataset.k==='ok'){const v=(m.querySelector('input,textarea')||{}).value;m.remove();ok&&ok(v)}else if(b.dataset.k==='no'){m.remove()}else if(b.dataset.k==='x'){m.remove();ok&&ok('x')}});
+  const i=m.querySelector('input,textarea');if(i)setTimeout(()=>i.focus(),50)}
 function peBox(it,W,H){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const A=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
   if(it.t==='p'||it.t==='h')(it.pts||[]).forEach(q=>A(q[0]*W,q[1]*H));else if(it.t==='l'){A(it.a[0]*W,it.a[1]*H);A(it.b[0]*W,it.b[1]*H)}
-  else if(it.t==='x'){const px=it.s/1000*W,ls=String(it.tx||'').split('\n'),w=Math.max(1,...ls.map(t=>t.length))*px*.58,h=ls.length*px*1.2;A(it.x*W,it.y*H);A(it.x*W+w,it.y*H+h)}
+  else if(it.t==='x'){const px=it.s/1000*W,ls=String(it.tx||'').split('\n'),w=peTxW(ls,px)+px*.2,h=ls.length*px*1.2;A(it.x*W,it.y*H);A(it.x*W+w,it.y*H+h)}
   if(x0>x1){x0=y0=x1=y1=0}return{x0,y0,x1,y1}}
 function peItem(it,c,W,H){c.save();c.lineCap='round';c.lineJoin='round';
   if(it.r){const b=peBox(it,W,H),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;c.translate(cx,cy);c.rotate(it.r);c.translate(-cx,-cy)}
   if(it.t==='p'||it.t==='h'){const P=it.pts;if(!P||!P.length){c.restore();return}c.strokeStyle=it.c;c.lineWidth=it.w/600*W*(it.t==='h'?5:1);if(it.t==='h'){c.globalAlpha=.38;c.lineCap='butt'}
     c.beginPath();c.moveTo(P[0][0]*W,P[0][1]*H);if(P.length===1)c.lineTo(P[0][0]*W+.1,P[0][1]*H);for(let i=1;i<P.length;i++)c.lineTo(P[i][0]*W,P[i][1]*H);c.stroke()}
   else if(it.t==='l'){c.strokeStyle=it.c;c.lineWidth=it.w/600*W;c.beginPath();c.moveTo(it.a[0]*W,it.a[1]*H);c.lineTo(it.b[0]*W,it.b[1]*H);c.stroke()}
-  else if(it.t==='x'){const px=it.s/1000*W;c.font='800 '+px+'px system-ui,-apple-system,Segoe UI,sans-serif';c.textBaseline='top';c.lineWidth=px/5;c.strokeStyle=it.c==='#ffffff'?'rgba(0,0,0,.75)':'rgba(255,255,255,.9)';c.fillStyle=it.c;const ls=String(it.tx||'').split('\n');ls.forEach((t,i)=>{c.strokeText(t,it.x*W,it.y*H+i*px*1.2);c.fillText(t,it.x*W,it.y*H+i*px*1.2)})}
+  else if(it.t==='x'){const px=it.s/1000*W,ls=String(it.tx||'').split('\n');c.font=peFont(px);c.textBaseline='top';c.lineWidth=px/5;c.strokeStyle=it.c==='#ffffff'?'rgba(0,0,0,.75)':'rgba(255,255,255,.9)';c.fillStyle=it.c;let x0=it.x*W;if(it.al==='c'){c.textAlign='center';x0+=(peTxW(ls,px)+px*.2)/2}ls.forEach((t,i)=>{c.strokeText(t,x0,it.y*H+i*px*1.2);c.fillText(t,x0,it.y*H+i*px*1.2)})}
   c.restore()}
 function peRedraw(n){const o=PE.pg[n];if(!o||!o.ov)return;const c=o.ov.getContext('2d'),W=o.ov.width,H=o.ov.height;c.clearRect(0,0,W,H);(PE.ann[n]||[]).forEach(it=>peItem(it,c,W,H));if(o.live)peItem(o.live,c,W,H);
   const g=peSelG(n);if(g){c.save();c.translate(g.cx,g.cy);c.rotate(g.rot);c.setLineDash([8*g.k,6*g.k]);c.lineWidth=2*g.k;c.strokeStyle='#1f6fe0';c.strokeRect(-g.hw,-g.hh,2*g.hw,2*g.hh);c.setLineDash([]);c.beginPath();c.moveTo(0,-g.hh);c.lineTo(0,-g.hl);c.stroke();c.beginPath();c.arc(0,-g.hl,13*g.k,0,7);c.fillStyle='#fff';c.fill();c.stroke();c.font='700 '+(17*g.k)+'px system-ui,sans-serif';c.fillStyle='#1f6fe0';c.textAlign='center';c.textBaseline='middle';c.fillText('↻',0,-g.hl+g.k);c.restore()}}
@@ -1453,7 +1455,9 @@ function peBind(d,n){const ov=d.querySelector('.pe-o');let cur=null,id=null;
   PE.pg[n].cancel=()=>{if(cur){cur=null;PE.pg[n].live=null;peRedraw(n)}};
   ov.addEventListener('pointerdown',ev=>{if(PE.ro||PE.tool==='mv'||(PE.ptrs&&PE.ptrs.size>1))return;ev.preventDefault();const[x,y]=peXY(ev,ov),o=PE.pg[n];
     if(PE.tool==='e'){const i=peHit(n,x,y);if(i>=0){const it=PE.ann[n].splice(i,1)[0];PE.undo.push({k:'del',n,it,i});peDirty();peRedraw(n)}return}
-    if(PE.tool==='t'){peModal("<b>Escribe el texto</b><input id='pe_tx' maxlength='120' placeholder='Ej: Cruce aquí'><div class='r'><button data-k='no'>Cancelar</button><button class='p' data-k='ok'>Poner</button></div>",v=>{v=(v||'').trim();if(!v)return;const it={t:'x',c:PE.col,s:PE.wd*5+8,x:+x.toFixed(4),y:+y.toFixed(4),tx:v};(PE.ann[n]=PE.ann[n]||[]).push(it);PE.undo.push({k:'add',n});peDirty();peRedraw(n)});return}
+    if(PE.tool==='t'){peModal("<b>Escribe el texto</b><textarea id='pe_tx' rows='3' maxlength='300' placeholder='Ej: Cruce aquí'></textarea><p class='pe-hint'>Toca Enter para pasar a otra línea. El texto queda centrado.</p><div class='r'><button data-k='no'>Cancelar</button><button class='p' data-k='ok'>Poner</button></div>",v=>{const ls=String(v||'').replace(/\r/g,'').split('\n').map(t=>t.replace(/\s+$/,''));while(ls.length&&!ls[0].trim())ls.shift();while(ls.length&&!ls[ls.length-1].trim())ls.pop();if(!ls.length)return;
+      const s=PE.wd*5+8,o=PE.pg[n]||{},W=(o.ov&&o.ov.width)||1000,H=(o.ov&&o.ov.height)||W*((PE.ars&&PE.ars[n])||1.294),px=s/1000*W,wN=(peTxW(ls,px)+px*.2)/W,hN=ls.length*px*1.2/H,cx=Math.min(Math.max(0,x-wN/2),Math.max(0,1-wN)),cy=Math.min(Math.max(0,y-hN/2),Math.max(0,1-hN));
+      const it={t:'x',c:PE.col,s,x:+cx.toFixed(4),y:+cy.toFixed(4),tx:ls.join('\n'),al:'c'};(PE.ann[n]=PE.ann[n]||[]).push(it);PE.undo.push({k:'add',n});peDirty();peRedraw(n)});return}
     id=ev.pointerId;try{ov.setPointerCapture(id)}catch(e){}
     cur=PE.tool==='l'?{t:'l',c:PE.col,w:PE.wd,a:[x,y],b:[x,y]}:{t:PE.tool,c:PE.tool==='h'&&PE.col==='#111111'?'#ffd23f':PE.col,w:PE.wd,pts:[[+x.toFixed(4),+y.toFixed(4)]]};o.live=cur;peRedraw(n)});
   ov.addEventListener('pointermove',ev=>{if(!cur||ev.pointerId!==id)return;ev.preventDefault();const[x,y]=peXY(ev,ov);if(cur.t==='l')cur.b=[x,y];else{const L=cur.pts[cur.pts.length-1];if(Math.hypot(x-L[0],y-L[1])>.0012)cur.pts.push([+x.toFixed(4),+y.toFixed(4)])}peRedraw(n)});
