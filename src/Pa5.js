@@ -43,7 +43,8 @@ document.addEventListener('click',async e=>{
   if(g('#tadd')){if(!TS.job)return toast('Elige un trabajo');TS.a=TS.job;adding=true;$('#sheet').innerHTML=vSheet();return}
   if(el=g('[data-jst]')){JF.st=el.dataset.jst;return render()}
   if(el=g('[data-jfs]')){JF.s=el.dataset.jfs;return render()}
-  if(el=g('[data-job]')){jsel=el.dataset.job;delJ=false;return render()}
+  if(el=g('[data-cmap]')){const j=J.find(x=>x.id===el.dataset.cmap);if(!j||!j.pdf)return;if(offNow())return toast(OFFMSG);if(typeof pdfEd==='function')return pdfEd(j);return pdfOld(j)}
+  if(el=g('[data-job]')){if(!canJob())return toast('No tienes permiso para abrir el detalle del trabajo');jsel=el.dataset.job;delJ=false;return render()}
   if(g('#jback')){jsel=null;return render()}
   if(g('#njob')){NP.r=null;njob=true;$('#sheet').innerHTML=vSheet();return}
   if(g('#n_ok')){const nm=$('#n_name').value.trim();if(!nm)return toast('Escribe el nombre del trabajo');let st=$('#n_st').value;if(st==='__new'){st=($('#n_stn').value||'').replace(/[^A-Za-z0-9 ]/g,'').trim().toUpperCase();if(!st)return toast('Escribe el nuevo estado')}const cs0=$('#n_cs')?$('#n_cs').value:'',co=((cs0&&cs0!=='__new'?cs0:($('#n_co').value||''))).replace(/\s+/g,' ').trim().slice(0,80);if(!co)return toast('Escribe o elige la compañía');const ft0=($('#n_ft').value||'').replace(',','.').replace(/[^0-9.]/g,''),id='j'+Date.now().toString(36);njob=false;$('#sheet').innerHTML='';JF.st=st;JF.s='todos';await saveJob({id,name:String(nm).toUpperCase(),state:st,created:new Date().toISOString(),...(co?{comp:co.toUpperCase()}:{}),...(ft0?{ft:ft0}:{}),...(NP.r||{})},{});jsel=id;return render()}
