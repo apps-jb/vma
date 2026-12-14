@@ -1433,10 +1433,13 @@ function peItem(it,c,W,H){c.save();c.lineCap='round';c.lineJoin='round';
   else if(it.t==='x'){const px=it.s/1000*W,ls=String(it.tx||'').split('\n');c.font=peFont(px);c.textBaseline='top';c.lineWidth=px/5;c.strokeStyle=it.c==='#ffffff'?'rgba(0,0,0,.75)':'rgba(255,255,255,.9)';c.fillStyle=it.c;let x0=it.x*W;if(it.al==='c'){c.textAlign='center';x0+=(peTxW(ls,px)+px*.2)/2}ls.forEach((t,i)=>{c.strokeText(t,x0,it.y*H+i*px*1.2);c.fillText(t,x0,it.y*H+i*px*1.2)})}
   c.restore()}
 function peRedraw(n){const o=PE.pg[n];if(!o||!o.ov)return;const c=o.ov.getContext('2d'),W=o.ov.width,H=o.ov.height;c.clearRect(0,0,W,H);(PE.ann[n]||[]).forEach(it=>peItem(it,c,W,H));if(o.live)peItem(o.live,c,W,H);
-  const g=peSelG(n);if(g){c.save();c.translate(g.cx,g.cy);c.rotate(g.rot);c.setLineDash([8*g.k,6*g.k]);c.lineWidth=2*g.k;c.strokeStyle='#1f6fe0';c.strokeRect(-g.hw,-g.hh,2*g.hw,2*g.hh);c.setLineDash([]);c.beginPath();c.moveTo(0,-g.hh);c.lineTo(0,-g.hl);c.stroke();c.beginPath();c.arc(0,-g.hl,13*g.k,0,7);c.fillStyle='#fff';c.fill();c.stroke();c.font='700 '+(17*g.k)+'px system-ui,sans-serif';c.fillStyle='#1f6fe0';c.textAlign='center';c.textBaseline='middle';c.fillText('↻',0,-g.hl+g.k);c.restore()}}
+  const g=peSelG(n);if(g){c.save();c.translate(g.cx,g.cy);c.rotate(g.rot);c.setLineDash([8*g.k,6*g.k]);c.lineWidth=2*g.k;c.strokeStyle='#1f6fe0';c.strokeRect(-g.hw,-g.hh,2*g.hw,2*g.hh);c.setLineDash([]);c.beginPath();c.moveTo(0,-g.hh);c.lineTo(0,-g.hl);c.stroke();c.beginPath();c.arc(0,-g.hl,13*g.k,0,7);c.fillStyle='#fff';c.fill();c.stroke();c.font='700 '+(17*g.k)+'px system-ui,sans-serif';c.fillStyle='#1f6fe0';c.textAlign='center';c.textBaseline='middle';c.fillText('↻',0,-g.hl+g.k);
+    if(g.isT){const R=12*g.k,a=4.5*g.k,h=3*g.k;c.beginPath();c.arc(g.hw,g.hh,R,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2*g.k;c.strokeStyle='#1f6fe0';c.stroke();c.translate(g.hw,g.hh);c.lineWidth=1.8*g.k;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(-a,-a);c.lineTo(a,a);c.moveTo(-a,-a+h);c.lineTo(-a,-a);c.lineTo(-a+h,-a);c.moveTo(a,a-h);c.lineTo(a,a);c.lineTo(a-h,a);c.stroke()}
+    c.restore()}}
 function peSelG(n){const s=PE.sel;if(!s||s.n!==n)return null;const o=PE.pg[n];if(!o||!o.ov)return null;const it=(PE.ann[n]||[])[s.i];if(!it)return null;
   const W=o.ov.width,H=o.ov.height,r=o.ov.getBoundingClientRect(),k=W/(r.width||W),b=peBox(it,W,H),pad=10*k,cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,hw=(b.x1-b.x0)/2+pad,hh=(b.y1-b.y0)/2+pad,rot=it.r||0,hl=hh+36*k;
-  return{it,W,H,k,cx,cy,hw,hh,rot,hl,hx:cx+hl*Math.sin(rot),hy:cy-hl*Math.cos(rot)}}
+  const isT=it.t==='x',co=Math.cos(rot),si=Math.sin(rot);
+  return{it,W,H,k,cx,cy,hw,hh,rot,hl,hx:cx+hl*Math.sin(rot),hy:cy-hl*Math.cos(rot),isT,sx:cx+hw*co-hh*si,sy:cy+hw*si+hh*co}}
 async function peRender(n,pgEl){const o=PE.pg[n];if(!o)return;if(o.busy){o.again=true;return}o.busy=true;try{const pg=await PE.doc.getPage(n),v1=pg.getViewport({scale:1}),host=document.querySelector('#pdfe .pe-sc'),avail=Math.max(260,host.clientWidth-20),cw=Math.round(avail*PE.zoom),dpr=Math.min(window.devicePixelRatio||1,cw>1400?1:2),sc=cw/v1.width,vp=pg.getViewport({scale:sc*dpr});
   o.ar=v1.height/v1.width;pgEl.style.width=cw+'px';pgEl.style.height=Math.round(v1.height*sc)+'px';const cv=pgEl.querySelector('.pe-c'),ov=pgEl.querySelector('.pe-o'),tmp=document.createElement('canvas');tmp.width=Math.round(vp.width);tmp.height=Math.round(vp.height);
   await pg.render({canvasContext:tmp.getContext('2d'),viewport:vp}).promise;cv.width=tmp.width;cv.height=tmp.height;cv.getContext('2d').drawImage(tmp,0,0);ov.width=tmp.width;ov.height=tmp.height;o.ov=ov;o.done=true;peRedraw(n)}catch(e){}o.busy=false;if(o.again){o.again=false;o.done=false;peRender(n,pgEl)}}
@@ -1568,7 +1571,7 @@ PEI.cp="<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='curr
 function peMoveIt(it,dx,dy){if(it.t==='p'||it.t==='h')it.pts=it.pts.map(q=>[+(q[0]+dx).toFixed(4),+(q[1]+dy).toFixed(4)]);else if(it.t==='l'){it.a=[+(it.a[0]+dx).toFixed(4),+(it.a[1]+dy).toFixed(4)];it.b=[+(it.b[0]+dx).toFixed(4),+(it.b[1]+dy).toFixed(4)]}else if(it.t==='x'){it.x=+(it.x+dx).toFixed(4);it.y=+(it.y+dy).toFixed(4)}}
 function peSelUI(){let m=document.getElementById('pe-selm');const s=PE.sel,g=s&&!PE.gest&&!PE.mvg&&PE.pg[s.n]&&peSelG(s.n);if(!g){if(m)m.remove();return}
   const r=PE.pg[s.n].ov.getBoundingClientRect();if(!m){m=document.createElement('div');m.id='pe-selm';m.innerHTML="<button data-sd='1'>"+PEI.cp+" Duplicar</button><button data-sx='1' class='d'>"+ICT+" Eliminar</button>";document.getElementById('pdfe').appendChild(m)}
-  const ext=Math.max(g.hw,g.hh)/g.k,cxs=r.left+g.cx/g.k,cys=r.top+g.cy/g.k,w=m.offsetWidth||190;let y=cys+ext+14;if(y>innerHeight-150)y=Math.min(innerHeight-150,cys-ext-70);y=Math.max(80,y);
+  const ext=Math.max(g.hw,g.hh)/g.k,cxs=r.left+g.cx/g.k,cys=r.top+g.cy/g.k,w=m.offsetWidth||190;let y=cys+ext+(g.isT?30:14);if(y>innerHeight-150)y=Math.min(innerHeight-150,cys-ext-70);y=Math.max(80,y);
   m.style.left=Math.max(8,Math.min(innerWidth-w-8,cxs-w/2))+'px';m.style.top=y+'px'}
 function peRezoom(){const sc=document.querySelector('#pdfe .pe-sc');if(!sc||!PE.doc||!PE.io)return;const cw=Math.round(Math.max(260,sc.clientWidth-20)*PE.zoom);
   Object.entries(PE.pg).forEach(([n,o])=>{if(!o.el)return;o.el.style.width=cw+'px';o.el.style.height=Math.round(cw*((PE.ars&&PE.ars[n])||o.ar||1.294))+'px';o.done=false});
@@ -1592,6 +1595,7 @@ function peBindSc(sc){const P=new Map();let st=null,inr=0;PE.ptrs=P;
     const pgEl=ev.target.closest&&ev.target.closest('.pe-pg');if(!pgEl||PE.ro)return;const n=+pgEl.dataset.n,o=PE.pg[n];if(!o||!o.ov)return;
     const rr=o.ov.getBoundingClientRect(),[x,y]=peXY(ev,o.ov),g=PE.sel&&PE.sel.n===n&&peSelG(n);
     if(g){const px=(ev.clientX-rr.left)*g.k,py=(ev.clientY-rr.top)*g.k;
+      if(g.isT&&Math.hypot(px-g.sx,py-g.sy)<=26*g.k){st.mode='size';st.n=n;st.before=JSON.stringify(g.it);st.s0=g.it.s;st.ccx=rr.left+g.cx/g.k;st.ccy=rr.top+g.cy/g.k;st.d0=Math.max(8,Math.hypot(ev.clientX-st.ccx,ev.clientY-st.ccy));PE.mvg=true;peSelUI();return}
       if(Math.hypot(px-g.hx,py-g.hy)<=30*g.k){st.mode='rot';st.n=n;st.before=JSON.stringify(g.it);return}
       const dx=px-g.cx,dy=py-g.cy,co=Math.cos(-g.rot),si=Math.sin(-g.rot),lx=dx*co-dy*si,ly=dx*si+dy*co;
       if(Math.abs(lx)<=g.hw&&Math.abs(ly)<=g.hh){st.mode='move';st.n=n;st.before=JSON.stringify(g.it);PE.mvg=true;peSelUI();return}}
@@ -1604,13 +1608,14 @@ function peBindSc(sc){const P=new Map();let st=null,inr=0;PE.ptrs=P;
     if(st.mode==='pan'){sc.scrollLeft-=dx;sc.scrollTop-=dy;const t=performance.now();st.v.push([t,dx,dy]);while(st.v.length>5)st.v.shift();return}
     const n=st.n,o=PE.pg[n],it=PE.sel&&(PE.ann[n]||[])[PE.sel.i];if(!o||!it)return;const rr=o.ov.getBoundingClientRect();
     if(st.mode==='move'){peMoveIt(it,dx/rr.width,dy/rr.height);peRedraw(n)}
+    else if(st.mode==='size'){const W=o.ov.width,H=o.ov.height,b0=peBox(it,W,H),f=Math.hypot(ev.clientX-st.ccx,ev.clientY-st.ccy)/st.d0;it.s=+Math.min(220,Math.max(6,st.s0*f)).toFixed(1);const b1=peBox(it,W,H);it.x=+(it.x+((b0.x0+b0.x1)-(b1.x0+b1.x1))/2/W).toFixed(4);it.y=+(it.y+((b0.y0+b0.y1)-(b1.y0+b1.y1))/2/H).toFixed(4);peRedraw(n)}
     else if(st.mode==='rot'){const g=peSelG(n);if(!g)return;let ang=Math.atan2(ev.clientY-(rr.top+g.cy/g.k),ev.clientX-(rr.left+g.cx/g.k))+Math.PI/2;const q=Math.round(ang/(Math.PI/12))*(Math.PI/12);if(Math.abs(ang-q)<.06)ang=q;it.r=+ang.toFixed(4);peRedraw(n)}});
   const up=ev=>{if(!P.has(ev.pointerId))return;P.delete(ev.pointerId);
     if(PE.gest){if(P.size<2){endPinch();st=null}if(!P.size)PE.mvg=false;return}
     if(!st||ev.pointerId!==st.id){return}const s0=st;st=null;PE.mvg=false;
     if(s0.mode==='pan'){const q=ev.type==='pointerup';if(!s0.moved&&q&&s0.tapDesel&&PE.sel){const o=PE.sel;PE.sel=null;peRedraw(o.n);peSelUI();return}
       if(s0.moved&&q&&s0.v.length>1){const a=s0.v[0],b=s0.v[s0.v.length-1],dt=Math.max(16,b[0]-a[0]),sx=s0.v.slice(1).reduce((u,w)=>u+w[1],0),sy=s0.v.slice(1).reduce((u,w)=>u+w[2],0);if(performance.now()-b[0]<80)inertia(sx/dt,sy/dt)}return}
-    if(s0.mode==='move'||s0.mode==='rot'){if(s0.moved&&PE.sel){PE.undo.push({k:'mod',n:s0.n,i:PE.sel.i,before:JSON.parse(s0.before)});peDirty()}}peSelUI()};
+    if(s0.mode==='move'||s0.mode==='rot'||s0.mode==='size'){if(s0.moved&&PE.sel){PE.undo.push({k:'mod',n:s0.n,i:PE.sel.i,before:JSON.parse(s0.before)});peDirty()}}peSelUI()};
   sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
   sc.addEventListener('scroll',()=>{if(PE.sel)peSelUI()},{passive:true});
   sc.addEventListener('wheel',ev=>{if(!ev.ctrlKey||!PE.doc)return;ev.preventDefault();const z=clampZ(PE.zoom*(ev.deltaY<0?1.12:1/1.12)),f=z/PE.zoom,rc=sc.getBoundingClientRect(),fx=sc.scrollLeft+ev.clientX-rc.left,fy=sc.scrollTop+ev.clientY-rc.top;if(f===1)return;PE.zoom=+z.toFixed(3);peRezoom();sc.scrollLeft=fx*f-(ev.clientX-rc.left);sc.scrollTop=fy*f-(ev.clientY-rc.top);peSelUI()},{passive:false})}
