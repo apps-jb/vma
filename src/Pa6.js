@@ -602,7 +602,7 @@ ${sin.length?`<p class='mut' style='color:#c27f05'>Sin valor de pago (no incluid
 </div>`}
   const x=payWeek(PY.wid,PY.wm);
   return `<div>${pyTop('Pago de la semana',PY.back?'‹ Informe':'Cerrar',!!x.V)}<p class='mut' style='margin:2px 0 10px'>${esc(payWeeks())}</p>
-<div class='card'><div style='font-size:22px;font-weight:800'>${esc(x.w.name)}</div><div class='mut' style='margin:8px 0 4px;font-weight:700'>Pago por día ($)</div><div class='row' style='gap:8px'><input id='py_in' inputmode='decimal' value='${x.V?esc(String(x.V)):''}' placeholder='Ej. 120' style='flex:1;min-width:0'><button id='py_sv' class='p' style='padding:10px 16px'>Guardar</button></div><div class='mut' style='font-size:12px;margin-top:6px'>Solo cambia esta semana. Las demás semanas con valor no se tocan; las nuevas sin valor heredan el último.</div></div>
+<div class='card'><div style='font-size:22px;font-weight:800'>${esc(x.w.name)}</div><div class='mut' style='margin:8px 0 4px;font-weight:700'>Pago por día ($)</div><div class='row' style='gap:8px'><input id='py_in' inputmode='decimal' value='${x.V?esc(String(x.V)):''}' placeholder='Ej. 120' style='flex:1;min-width:0'><button id='py_sv' class='p' style='padding:10px 16px' ${x.rev?'disabled':''}>Guardar</button></div>${x.rev?`<div style='color:var(--bad);font-size:13px;margin-top:6px'>Corrige primero el reporte: hay ${x.rev} día${x.rev===1?'':'s'} por revisar y no se puede liquidar la semana.</div>`:''}<div class='mut' style='font-size:12px;margin-top:6px'>Solo cambia esta semana. Las demás semanas con valor no se tocan; las nuevas sin valor heredan el último.</div></div>
 <div id='py_rows'>${payRowsHtml(x)}</div>
 </div>`}
 function payPaint(force){const d=$('#paymod');if(!d)return;const ae=document.activeElement;if(!force&&ae&&d.contains(ae)&&ae.tagName==='INPUT')return;const y=d.scrollTop;d.innerHTML=payHtml();d.scrollTop=y}
@@ -712,7 +712,7 @@ document.addEventListener('click',async e=>{const g=s=>e.target&&e.target.closes
   if(g('#py_pdf')){e.stopPropagation();return payPreview()}
   if(g('#py_sh')){e.stopPropagation();return paySheet()}
   if(g('#py_sv')){e.stopPropagation();if(offNow())return toast(OFFMSG);const w=AT.wk.find(x=>x.id===PY.wid);if(!w)return toast('No encontré al trabajador en la lista');
-    const v=($('#py_in').value||'').replace(',','.').replace(/[^0-9.]/g,'');const sem=PY.wm;const sb=$('#py_sv');if(sb){sb.disabled=true;sb.textContent='Guardando...'}
+    const v=($('#py_in').value||'').replace(',','.').replace(/[^0-9.]/g,'');if(v!==''&&payWeek(PY.wid,PY.wm).rev)return toast('Corrige primero el reporte: hay días por revisar');const sem=PY.wm;const sb=$('#py_sv');if(sb){sb.disabled=true;sb.textContent='Guardando...'}
     const fz={};atDays().filter(d=>d.wid===w.id).map(d=>monOf(d.fecha)).filter((m,i,a)=>a.indexOf(m)===i&&m!==sem).forEach(m=>{if(!((w.hist||{})[m])){const r0=rateFor(w,m);if(r0>0)fz[m]=String(r0)}});
     const ok=await wkRun(()=>{w.hist=Object.assign({},w.hist||{},fz);if(v===''){delete w.hist[sem];delete w.hist['c'+sem]}else{w.hist[sem]=v;w.hist['c'+sem]='1'}},()=>rpc('wk_set',{nombre:w.name,pago:v,sem,fz}),'Pago guardado solo para esta semana');if(!$('#paymod'))return;if(!ok)return payPaint(true);if(PY.back)return payOpen('inf',PY.wm,'',false);$('#paymod').remove()}
 },true);
