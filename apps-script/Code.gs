@@ -798,7 +798,7 @@ function manejar0_(q) {
     var rr = String(q.rol || '');
     if (!ROLDEF_[rr] && !(roles_()[rr] && roles_()[rr].custom)) return { ok: false, error: 'Categoría inválida' };
     var vv = String(q.ve || '').split(',').filter(function (x) { return TABS_.indexOf(x) >= 0; }).join(',') || '-';
-    var pp = TABS_.map(function (t) { var m = new RegExp(t + ':([ecbfpaovi]*)').exec(String(q.permisos || '')); var l = m ? m[1].replace(/[^ecbfpaovi]/g, '') : ''; if (t !== 'repo') l = l.replace('i', ''); if (t !== 'tickets') l = l.replace('a', '').replace('v', ''); if (t !== 'rep') l = l.replace('f', '').replace('o', ''); if (t !== 'asis') l = l.replace('p', ''); if (rr === 'ver') l = ''; return t + ':' + l; }).join(';');
+    var pp = TABS_.map(function (t) { var m = new RegExp(t + ':([ecbfpaovid]*)').exec(String(q.permisos || '')); var l = m ? m[1].replace(/[^ecbfpaovid]/g, '') : ''; if (t !== 'repo') l = l.replace('i', ''); if (t !== 'tickets') l = l.replace('a', '').replace('v', '').replace('d', ''); if (t !== 'rep') l = l.replace('f', '').replace('o', ''); if (t !== 'asis') l = l.replace('p', ''); if (rr === 'ver') l = ''; return t + ':' + l; }).join(';');
     var rcur = roles_()[rr] || {}; guardar_('Roles', { rol: rr, ve: vv, permisos: pp, nombre: rcur.custom ? rcur.nombre : '', custom: rcur.custom ? '1' : '' });
     CacheService.getScriptCache().remove('ROL');
     return { ok: true, roles: roles_() };
