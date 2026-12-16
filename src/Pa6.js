@@ -1799,6 +1799,11 @@ document.addEventListener('visibilitychange',back);window.addEventListener('focu
 
 ;(()=>{/* 1) un solo toque en cualquier boton de formulario (no pierde el foco ni se corre la pantalla) 2) lo que alguien esta escribiendo no se pierde cuando la app se actualiza sola */
 document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest?e.target.closest('.sheet button,#sheet button'):null;if(b&&!b.disabled)e.preventDefault()},true);
+/* respaldo: si el teclado se cierra y la pantalla se mueve, el clic se pierde; si el toque empezo y termino en el mismo boton, lo disparamos nosotros (una sola vez) */
+{let pb=null,got=false;
+document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest?e.target.closest('.sheet button,#sheet button'):null;pb=b&&!b.disabled?b:null;got=false},true);
+document.addEventListener('click',()=>{got=true},true);
+document.addEventListener('pointerup',e=>{const b=pb;pb=null;if(!b||e.pointerType==='mouse')return;const el=document.elementFromPoint(e.clientX,e.clientY);if(!el||!(el===b||b.contains(el)))return;setTimeout(()=>{if(!got&&b.isConnected&&!b.disabled)b.click()},120)},true);}
 const sh=document.getElementById('sheet');if(!sh||sh.__dirty)return;sh.__dirty=1;const DV=new Map();
 const rec=e=>{const t=e.target;if(!t||!t.id||!t.closest||!t.closest('#sheet'))return;if(!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.type==='file')return;DV.set(t.id,t.type==='checkbox'||t.type==='radio'?t.checked:t.value)};
 sh.addEventListener('input',rec,true);sh.addEventListener('change',rec,true);
