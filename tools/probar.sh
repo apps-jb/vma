@@ -39,7 +39,7 @@ echo "5) sw.js tiene la version al dia (si cambia index.html, manifest o iconos,
 python3 tools/version_sw.py --check || fallo "version de sw.js"
 
 echo "5b) La version de la app (VMA_BUILD) esta al dia"
-python3 tools/version_app.py --check || fallo "version de la app (corre python3 tools/version_app.py)"
+python3 tools/version_app.py --check || fallo "version de la app (corre python3 tools/version_app.py --pr NUMERO)"
 
 echo "6) El candado de guardados: las fotos no lo usan y los avisos salen despues de soltarlo"
 node tools/probar_candado.js || fallo "candado de guardados"

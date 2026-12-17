@@ -12,4 +12,4 @@
 - El codigo legible de las pestanas esta en `src/Pa1.js` ... `Pa6.js`. Se edita ahi y se corre `python3 tools/empaquetar.py` para actualizar `apps-script/Pa*.html`. Nunca editar los `Pa*.html` a mano. El servidor es `apps-script/Code.gs`.
 - Antes de abrir un PR correr `bash tools/probar.sh`; el PR solo se ofrece si pasa. La carpeta `fuentes/` es vieja y no se usa.
 - Si se cambia `index.html`, `manifest.json` o un icono, correr `python3 tools/version_sw.py` para subir la version de `sw.js` (no editarla a mano). Las pruebas fallan si se olvida.
-- Despues de editar `src/Pa*.js` correr `python3 tools/version_app.py` (antes de `empaquetar.py`): actualiza la version y fecha que el admin ve en el menu lateral. Las pruebas fallan si se olvida.
+- Despues de editar `src/Pa*.js` correr `python3 tools/version_app.py` (antes de `empaquetar.py`). Al crear el PR, correr `python3 tools/version_app.py --pr NUMERO`, empaquetar y subir ese commit: el admin ve ese numero de PR y la fecha en el menu lateral. Las pruebas fallan si se olvida.
