@@ -150,11 +150,13 @@ const DRI={wk:"<svg width='20' height='20' viewBox='0 0 24 24' fill='none' strok
 .dr-me{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#2f2016,#573721);color:#f6cfa6;margin:12px 0 8px}
 .dr-me .av2{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);color:#fff;font-weight:800;flex:none}
 .dr-me b{color:#fff;display:block;font-size:15px}.dr-me span{font-size:12px;opacity:.85;word-break:break-all}`;document.head.appendChild(st)})();
+const VMA_BUILD={n:'3e4c06c',t:'2026-12-17T11:47:03Z'};/*VMA_BUILD*/
+function vmaVer(){try{const d=new Date(VMA_BUILD.t);return 'v'+VMA_BUILD.n+' · '+d.toLocaleString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return 'v'+VMA_BUILD.n}}
 function drawer(open){let d=$('#drw');if(d)d.remove();if(!open)return;
   d=document.createElement('div');d.id='drw';d.style.cssText='position:fixed;inset:0;z-index:40;background:rgba(10,5,2,.55);display:flex;justify-content:flex-end';
   const nm=ME.nombre||ME.correo||'Admin',ini=String(nm).trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'A';
   const it=(id,ic,tx,cl)=>`<button id='${id}' class='dr-it ${cl||''}'>${ic}<span>${tx}</span><i>›</i></button>`;
-  d.innerHTML=`<div style='width:min(290px,85%);height:100%;background:var(--bg);border-left:2px solid var(--acc);padding:16px;overflow:auto'><div class='row'><b style='font-size:18px'>Menú</b><button id='drw_x' class='dr-x' aria-label='Cerrar'>✕</button></div>
+  d.innerHTML=`<div style='width:min(290px,85%);height:100%;background:var(--bg);border-left:2px solid var(--acc);padding:16px;overflow:auto'><div class='row'><b style='font-size:18px'>Menú</b>${ME.rol==='admin'?`<span id='drw_v' title='Versión de la app y cuándo se actualizó' style='margin-left:8px;margin-right:auto;font-size:10.5px;color:var(--mut);opacity:.75;letter-spacing:.02em;white-space:nowrap'>${esc(vmaVer())}</span>`:''}<button id='drw_x' class='dr-x' aria-label='Cerrar'>✕</button></div>
 <div class='dr-me'><div class='av2'>${esc(ini)}</div><div style='min-width:0'><b>${esc(nm)}</b><span>${esc(ROLN[ME.rol]||ME.rol)}${ME.correo?' · '+esc(ME.correo):''}</span></div></div>
 ${wkCan()?it('drw_wk',DRI.wk,'Trabajadores'):''}
 ${ME.rol==='admin'?it('drw_us',DRI.us,'Usuarios'):''}
