@@ -57,14 +57,18 @@ function rowOf(c,id,o){
 function objOf(c,r){const js=(v,d)=>{try{return v?JSON.parse(v):d}catch{return d}};
   if(c==='jobs')return{id:r.id,name:String(r.nombre??'').toUpperCase(),state:r.estado,created:r.creado,nou:r.no_updates==='TRUE',cat:r.categoria||'',last:{work:r.ult_work,upd:r.ult_update,exp:r.ult_exp},bg:r.plano_id,mh:Number(r.plano_alto)||0,streets:r.calles,ft:r.ft||'',pdf:r.pdf_id||'',pdfn:r.pdf_nombre||'',comp:String(r.compania||'').toUpperCase(),aid:r.anot_id||'',apor:r.anot_por||'',acu:r.anot_cuando||'',tel:r.tel_miembros||'',pft:r.precio_ft||''};
   return{id:r.id,num:r.numero_original||r.id,job:r.trabajo_id,state:r.estado,u1:r.update1,u2:r.update2,u3:r.update3,status:r.estatus||'sin_revisar',work:r.work,upd:r.update,exp:r.expiracion,addr:r.descripcion,note:r.nota,mk:r.marcas||'',pts:r.tramo,resp:js(r.respuestas,[]),log:js(r.historial,[])}}
-function planSrc(id){if(!id)return '';if(PL[id])return PL[id];if(PL[id]===undefined){PL[id]=null;
-  const fromCache=()=>cget('pl:'+id).then(v=>{if(v){PL[id]=v;if(view==='mapa')render()}else PL[id]=undefined}).catch(()=>{PL[id]=undefined});
+/* planos: en memoria solo los ultimos 3 (antes se cargaban TODOS y el celular se quedaba sin memoria); el resto vive en la copia local */
+const PLK=[];function plKeep(id){const i=PLK.indexOf(id);if(i>=0)PLK.splice(i,1);PLK.push(id);while(PLK.length>3){const o=PLK.shift();if(PL[o])PL[o]=undefined}}
+function planSrc(id){if(!id)return '';if(PL[id]){plKeep(id);return PL[id]}if(PL[id]===undefined){PL[id]=null;
+  const set=v=>{PL[id]=v;plKeep(id);if(view==='mapa')render()};
+  const fromCache=()=>cget('pl:'+id).then(v=>{if(v)set(v);else PL[id]=undefined}).catch(()=>{PL[id]=undefined});
+  const fromNet=()=>rpc('plan_get',{id}).then(r=>{if(r.ok){const v='data:'+r.mime+';base64,'+r.data;cput('pl:'+id,v);set(v)}else fromCache()}).catch(fromCache);
   if(offNow()){fromCache();return ''}
-  rpc('plan_get',{id}).then(r=>{if(r.ok){const v='data:'+r.mime+';base64,'+r.data;PL[id]=v;cput('pl:'+id,v);if(view==='mapa')render()}else fromCache()}).catch(fromCache)}return ''}
-let PFB=false;
-function prefetchPlans(){if(PFB||REPLAY||offNow())return;PFB=true;const ids=[...new Set(J.map(j=>j.bg).filter(x=>x&&PL[x]===undefined))];let i=0;
+  cget('pl:'+id).then(v=>{if(v)set(v);else fromNet()}).catch(fromNet)}return ''}
+let PFB=false;const PFD=new Set();
+function prefetchPlans(){if(PFB||REPLAY||offNow())return;PFB=true;const ids=[...new Set(J.map(j=>j.bg).filter(x=>x&&!PFD.has(x)))];let i=0;
   const nx=async()=>{if(offNow()||i>=ids.length){PFB=false;return}const id=ids[i++];
-    try{const c=await cget('pl:'+id);if(c){PL[id]=c}else{planSrc(id);await new Promise(r=>setTimeout(r,1500))}}catch(e){}nx()};nx()}
+    try{const c=await cget('pl:'+id);if(!c){const r=await rpc('plan_get',{id});if(r.ok)cput('pl:'+id,'data:'+r.mime+';base64,'+r.data);await new Promise(r=>setTimeout(r,1500))}PFD.add(id)}catch(e){}nx()};nx()}
 let ctm=null,CERR=false;
 function showConn(msg,ok){const c=$('#conn');if(!c)return;clearTimeout(ctm);c.style.display='block';c.style.background=ok?'#e3f6ea':'var(--bad2)';c.style.color=ok?'#14532d':'var(--bad)';c.innerHTML=esc(msg)+(ok?'':" <button id='rtry' style='margin-top:6px;padding:6px 12px;font-size:14px'>Reintentar</button>");if(ok)ctm=setTimeout(()=>{c.style.display='none'},4000)}
 const emsg=e=>{const m=String((e&&e.message)||e||'');if(!m||/failed to fetch|network|load failed|timeout|no respondi|offline|ERR_|script\.google|Google Sheets/i.test(m))return 'Sin internet o la conexión está muy lenta. Revisa tu señal y toca Reintentar.';return m.replace(/Google Sheets/gi,'Base de Datos')};
@@ -1830,8 +1834,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&need())ac
 /* ===== Volver a la app despues de 2 min o mas en segundo plano = cerrarla y abrirla de nuevo ===== */
 ;(()=>{let h=0;
 const busy=()=>{try{return !!((typeof sel!=='undefined'&&sel)||(typeof adding!=='undefined'&&adding)||(typeof RPS!=='undefined'&&RPS.open)||(typeof RF!=='undefined'&&RF.open)||document.querySelector('#pdfed,#u_ok,#jpick:not([hidden]),#dlbox'))}catch(e){return false}};
+try{const s=JSON.parse(sessionStorage.getItem('vma_rv')||'null');sessionStorage.removeItem('vma_rv');if(s&&s.v&&Date.now()-s.t<60000)view=s.v}catch(e){}
 const reopen=()=>{if(typeof vmaSoft!=='function')return;vmaSoft();
-  if(!busy()&&!(typeof W!=='undefined'&&W)){setTimeout(()=>{try{window.top.location.reload()}catch(e){location.reload()}},1200)}};
+  if(!busy()&&!(typeof W!=='undefined'&&W)){setTimeout(()=>{try{sessionStorage.setItem('vma_rv',JSON.stringify({v:view,t:Date.now()}))}catch(e){}try{window.top.location.reload()}catch(e){location.reload()}},1200)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){h=Date.now();return}
   const t=h;h=0;if(!t||Date.now()-t<120000||!ME||navigator.onLine===false)return;
   if(busy()){try{FC=false;CERR=false;FORCE=1;LV='';lastW=0;pull(true)}catch(e){}try{AT.when=0;attLoad(true)}catch(e){}try{RP.when=0;RP.force=true;rpLoad(true)}catch(e){}return}
