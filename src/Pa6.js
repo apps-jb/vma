@@ -150,7 +150,7 @@ const DRI={wk:"<svg width='20' height='20' viewBox='0 0 24 24' fill='none' strok
 .dr-me{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#2f2016,#573721);color:#f6cfa6;margin:12px 0 8px}
 .dr-me .av2{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);color:#fff;font-weight:800;flex:none}
 .dr-me b{color:#fff;display:block;font-size:15px}.dr-me span{font-size:12px;opacity:.85;word-break:break-all}`;document.head.appendChild(st)})();
-const VMA_BUILD={n:'76',h:'a658c08',t:'2026-12-17T12:03:08Z'};/*VMA_BUILD*/
+const VMA_BUILD={n:'77',h:'80d15b2',t:'2026-12-17T12:06:49Z'};/*VMA_BUILD*/
 function vmaVer(){try{const d=new Date(VMA_BUILD.t);return 'PR #'+VMA_BUILD.n+' · '+d.toLocaleString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return 'PR #'+VMA_BUILD.n}}
 function drawer(open){let d=$('#drw');if(d)d.remove();if(!open)return;
   d=document.createElement('div');d.id='drw';d.style.cssText='position:fixed;inset:0;z-index:40;background:rgba(10,5,2,.55);display:flex;justify-content:flex-end';
@@ -1478,7 +1478,7 @@ function peBind(d,n){const ov=d.querySelector('.pe-o');let cur=null,id=null;
     if(PE.tool==='e'){const i=peHit(n,x,y);if(i>=0){const it=PE.ann[n].splice(i,1)[0];PE.undo.push({k:'del',n,it,i});peDirty();peRedraw(n)}return}
     if(PE.tool==='t'){peModal("<b>Escribe el texto</b><textarea id='pe_tx' rows='3' maxlength='300' placeholder='Ej: Cruce aquí'></textarea><p class='pe-hint'>Toca Enter para pasar a otra línea. El texto queda centrado.</p><div class='r'><button data-k='no'>Cancelar</button><button class='p' data-k='ok'>Poner</button></div>",v=>{const ls=String(v||'').replace(/\r/g,'').split('\n').map(t=>t.replace(/\s+$/,''));while(ls.length&&!ls[0].trim())ls.shift();while(ls.length&&!ls[ls.length-1].trim())ls.pop();if(!ls.length)return;
       const s=PE.wd*5+8,o=PE.pg[n]||{},W=(o.ov&&o.ov.width)||1000,H=(o.ov&&o.ov.height)||W*((PE.ars&&PE.ars[n])||1.294),px=s/1000*W,wN=(peTxW(ls,px)+px*.2)/W,hN=ls.length*px*1.2/H,cx=Math.min(Math.max(0,x-wN/2),Math.max(0,1-wN)),cy=Math.min(Math.max(0,y-hN/2),Math.max(0,1-hN));
-      const it={t:'x',c:PE.col,s,x:+cx.toFixed(4),y:+cy.toFixed(4),tx:ls.join('\n'),al:'c'};(PE.ann[n]=PE.ann[n]||[]).push(it);PE.undo.push({k:'add',n});peDirty();peRedraw(n)});return}
+      const it={t:'x',c:PE.col,s,x:+cx.toFixed(4),y:+cy.toFixed(4),tx:ls.join('\n'),al:'c'};(PE.ann[n]=PE.ann[n]||[]).push(it);PE.undo.push({k:'add',n});PE.tool='mv';PE.sel={n,i:PE.ann[n].length-1};peDirty();peRedraw(n);peBar();peSelUI()});return}
     id=ev.pointerId;try{ov.setPointerCapture(id)}catch(e){}
     cur=PE.tool==='l'?{t:'l',c:PE.col,w:PE.wd,a:[x,y],b:[x,y]}:{t:PE.tool,c:PE.tool==='h'&&PE.col==='#111111'?'#ffd23f':PE.col,w:PE.wd,pts:[[+x.toFixed(4),+y.toFixed(4)]]};o.live=cur;peRedraw(n)});
   ov.addEventListener('pointermove',ev=>{if(!cur||ev.pointerId!==id)return;ev.preventDefault();const[x,y]=peXY(ev,ov);if(cur.t==='l')cur.b=[x,y];else{const L=cur.pts[cur.pts.length-1];if(Math.hypot(x-L[0],y-L[1])>.0012)cur.pts.push([+x.toFixed(4),+y.toFixed(4)])}peRedraw(n)});
@@ -1492,7 +1492,7 @@ function peBar(){const e=document.querySelector('#pdfe .pe-bar');if(!e)return;if
   document.getElementById('pdfe').classList.toggle('draw',PE.tool!=='mv')}
 async function peSave(){if(PE.busy||PE.ro)return;if(offNow())return toast(OFFMSG);PE.busy=true;const b=document.querySelector('#pdfe .sv');if(b)b.textContent='Guardando...';
   try{const data=JSON.stringify({v:1,pages:PE.ann}),r=await rpc('anot_save',{job:PE.job.id,data});if(!r.ok)throw new Error(r.error||'No se pudo guardar');
-    PE.dirty=false;PE.info={por:r.por,cuando:r.cuando};const j=J.find(x=>x.id===PE.job.id);if(j){j.aid=r.id;j.apor=r.por;j.acu=r.cuando}try{cput(peKey(PE.job.id),JSON.stringify({data,por:r.por,cuando:r.cuando}))}catch(e){}peInfo();toast('Plano guardado ✓');render()}
+    PE.dirty=false;PE.info={por:r.por,cuando:r.cuando};const j=J.find(x=>x.id===PE.job.id);if(j){j.aid=r.id;j.apor=r.por;j.acu=r.cuando}try{cput(peKey(PE.job.id),JSON.stringify({data,por:r.por,cuando:r.cuando}))}catch(e){}peInfo();if(PE.tool==='t'){PE.tool='mv';peBar()}toast('Plano guardado ✓');render()}
   catch(x){toast('No se pudo guardar: '+emsg(x))}PE.busy=false;const b2=document.querySelector('#pdfe .sv');if(b2){b2.innerHTML=PEI.sv+' Guardar';b2.classList.toggle('dirty',PE.dirty)}}
 function peClose(force){const go=()=>{const e=document.getElementById('pdfe');if(e)e.remove();const sm=document.getElementById('pe-selm');if(sm)sm.remove();PE.sel=null;document.body.style.overflow='';PE.doc=null;PE.cur=null;PE.io&&PE.io.disconnect()};
   if(PE.dirty&&!force){peModal("<b>Tienes cambios sin guardar</b><p class='mut' style='margin:8px 0 12px'>Si sales ahora, se pierden las marcas nuevas.</p><div class='r'><button data-k='no'>Seguir editando</button><button data-k='x' style='color:#d62f27'>Salir sin guardar</button></div>",v=>{if(v==='x')go()});return}go()}
