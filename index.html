@@ -109,7 +109,7 @@
     live.id = 'live'; live.allow = 'clipboard-write; web-share; screen-wake-lock'; live.src = liveSrc();
     document.body.appendChild(live);
     clearTimeout(tm);
-    tm = setTimeout(function () { if (!ready) showReplay(); }, navigator.onLine === false ? 50 : 15000);
+    tm = setTimeout(function () { if (!ready) showReplay(); }, navigator.onLine === false ? 50 : 8000);
   }
   function showNo() { nocopy.style.display = 'flex'; }
   function hideNo() { nocopy.style.display = 'none'; }
