@@ -150,7 +150,7 @@ const DRI={wk:"<svg width='20' height='20' viewBox='0 0 24 24' fill='none' strok
 .dr-me{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#2f2016,#573721);color:#f6cfa6;margin:12px 0 8px}
 .dr-me .av2{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);color:#fff;font-weight:800;flex:none}
 .dr-me b{color:#fff;display:block;font-size:15px}.dr-me span{font-size:12px;opacity:.85;word-break:break-all}`;document.head.appendChild(st)})();
-const VMA_BUILD={n:'78',h:'98c1fdb',t:'2026-12-18T04:11:53Z'};/*VMA_BUILD*/
+const VMA_BUILD={n:'79',h:'98c1fdb',t:'2026-12-18T04:12:17Z'};/*VMA_BUILD*/
 function vmaVer(){try{const d=new Date(VMA_BUILD.t);return 'PR #'+VMA_BUILD.n+' · '+d.toLocaleString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return 'PR #'+VMA_BUILD.n}}
 function drawer(open){let d=$('#drw');if(d)d.remove();if(!open)return;
   d=document.createElement('div');d.id='drw';d.style.cssText='position:fixed;inset:0;z-index:40;background:rgba(10,5,2,.55);display:flex;justify-content:flex-end';
