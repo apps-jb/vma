@@ -10,7 +10,7 @@ const SHEET_ID = '';   // Déjalo vacío si abriste Apps Script desde tu hoja (E
                        // Si creaste el script en script.google.com, pega aquí el ID de la hoja (lo que hay entre /d/ y /edit en su dirección).
 const TOKEN = 'CAMBIA-ESTA-CLAVE';   // solo se usa si abres la app desde otro sitio web
 const SCHEMA = {
-  Trabajos: ['id','nombre','estado','creado','no_updates','ult_work','ult_update','ult_exp','plano_id','plano_alto','calles','categoria','ft','pdf_id','pdf_nombre','compania','anot_id','anot_por','anot_cuando','tel_miembros','precio_ft'],
+  Trabajos: ['id','nombre','estado','creado','no_updates','ult_work','ult_update','ult_exp','plano_id','plano_alto','calles','categoria','ft','pdf_id','pdf_nombre','compania','anot_id','anot_por','anot_cuando','tel_miembros','precio_ft','anot_pgs'],
   Usuarios: ['correo','nombre','rol','clave','trabajos','pestanas','ve','permisos','trabajador'],
   Trabajadores: ['nombre','activo','pago','hist','ocupacion'],
   Reportes: ['id','fecha','supervisores','compania','trabajo','responsable','grupos','obs_final','modificado','mod_por','creado','creado_por','visto','cambios','procesado','del_pide'],
@@ -514,7 +514,7 @@ function manejar0_(q) {
     if (q.table === 'Trabajos') {   // las marcas del PDF solo las cambia anot_save; si cambian el PDF, las marcas viejas se borran
       var ex0 = leer_('Trabajos').filter(function (x) { return x.id === String(q.row.id); })[0] || {};
       var mismo = String(ex0.pdf_id || '') === String(q.row.pdf_id || '');
-      q.row.anot_id = mismo ? (ex0.anot_id || '') : ''; q.row.anot_por = mismo ? (ex0.anot_por || '') : ''; q.row.anot_cuando = mismo ? (ex0.anot_cuando || '') : '';
+      q.row.anot_id = mismo ? (ex0.anot_id || '') : ''; q.row.anot_por = mismo ? (ex0.anot_por || '') : ''; q.row.anot_cuando = mismo ? (ex0.anot_cuando || '') : ''; q.row.anot_pgs = mismo ? (ex0.anot_pgs || '') : '';
       if (!puede_(yo, ['tickets'], 'v')) q.row.precio_ft = ex0.precio_ft || '';   // quien no lo ve no lo puede borrar al guardar
     }
     if (q.table === 'Tickets') limpia3h_(q.row);
@@ -570,10 +570,13 @@ function manejar0_(q) {
     var txt = String(q.data || ''); if (txt.length > 4000000) return { ok: false, error: 'Hay demasiadas marcas' };
     try { JSON.parse(txt); } catch (e) { return { ok: false, error: 'Datos inválidos' }; }
     var ahoraN = new Date().toISOString(), quienN = yo.nombre || yo.correo || '';
+    var viejoN = {}; if (js.anot_id) { try { viejoN = (JSON.parse(DriveApp.getFileById(js.anot_id).getBlob().getDataAsString()) || {}).pages || {}; } catch (e) {} }
+    var nuevoN = (JSON.parse(txt) || {}).pages || {}, pgsN = Object.keys(nuevoN).concat(Object.keys(viejoN)).filter(function (k, i, a) { return a.indexOf(k) === i && /^\d+$/.test(k) && JSON.stringify(nuevoN[k] || []) !== JSON.stringify(viejoN[k] || []); })
+      .map(Number).sort(function (a, b) { return a - b; }).join(',');   // paginas que cambiaron en esta edicion
     if (js.anot_id) { try { DriveApp.getFileById(js.anot_id).setContent(txt); } catch (e) { js.anot_id = ''; } }
     if (!js.anot_id) js.anot_id = carpeta_().createFile('anot_' + js.id + '.json', txt, 'application/json').getId();
-    js.anot_por = quienN; js.anot_cuando = ahoraN; guardar_('Trabajos', js);
-    return { ok: true, por: quienN, cuando: ahoraN, id: js.anot_id };
+    js.anot_por = quienN; js.anot_cuando = ahoraN; if (pgsN) js.anot_pgs = pgsN; guardar_('Trabajos', js);
+    return { ok: true, por: quienN, cuando: ahoraN, id: js.anot_id, pgs: js.anot_pgs || '' };
   }
   if (q.action === 'anot_get') {
     var jg = leer_('Trabajos').filter(function (x) { return x.id === String(q.job); })[0];
